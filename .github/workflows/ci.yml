@@ -82,7 +82,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-14]
+        os: [ubuntu-latest, macos-15]
     steps:
       - uses: actions/checkout@v4
 
@@ -130,13 +130,13 @@ jobs:
         # thing that fails at launch rather than at build time: the executable
         # named in Info.plist existing under that name, the plist parsing, and
         # the bundle having the shape Gatekeeper and the Dock expect.
-        if: matrix.os == 'macos-14'
+        if: matrix.os == 'macos-15'
         env:
           MIRRORHUB_ALLOW_INCOMPLETE: '1'
         run: ./packaging/macos/build-app.sh --version 0.0.0-ci
 
       - name: Check the macOS bundle
-        if: matrix.os == 'macos-14'
+        if: matrix.os == 'macos-15'
         run: |
           set -e
           app="dist/MirrorHub.app"

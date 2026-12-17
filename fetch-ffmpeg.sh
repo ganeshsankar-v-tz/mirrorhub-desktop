@@ -20,11 +20,11 @@
 
 set -euo pipefail
 
-# Pinned to a dated release rather than "latest", whose assets are replaced in
+# Pinned to a retained month-end release rather than "latest", whose assets are replaced in
 # place. A build that changes underneath us changes which codecs exist, and
 # would do it silently.
-FFMPEG_RELEASE="autobuild-2026-09-25-15-37"
-FFMPEG_VERSION="n8.1.3"
+FFMPEG_RELEASE="autobuild-2026-11-30-12-45"
+FFMPEG_VERSION="n8.1.3-1018-g945159fc5b"
 
 # Only what is actually loaded. The full build is seven libraries and about
 # 170 MB; avfilter, avdevice and swscale are not used — the YUV to BGRA
