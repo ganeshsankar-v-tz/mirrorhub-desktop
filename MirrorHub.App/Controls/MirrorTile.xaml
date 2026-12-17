@@ -2,7 +2,6 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctrl="clr-namespace:MirrorHub.App.Controls"
-             MinWidth="240" MinHeight="420"
              AllowDrop="True"
              MouseEnter="OnTileMouseEnter"
              MouseLeave="OnTileMouseLeave"
@@ -11,6 +10,12 @@
              DragOver="OnDragOver"
              DragLeave="OnDragLeave"
              Drop="OnDrop">
+    <UserControl.Style>
+        <Style TargetType="UserControl">
+            <Setter Property="MinWidth" Value="240" />
+            <Setter Property="MinHeight" Value="420" />
+        </Style>
+    </UserControl.Style>
     <!--
         The same recording controls the pill carries, on the menu key.
 
@@ -44,29 +49,19 @@
     </UserControl.ContextMenu>
     <Border Margin="6" Background="{DynamicResource SurfaceRaised}"
             BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
-            CornerRadius="10">
+            CornerRadius="15">
         <Border.Effect>
             <DropShadowEffect BlurRadius="16" ShadowDepth="0"
-                              Opacity="0.35" Color="Black" />
+                              Opacity="0.09" Color="Black" />
         </Border.Effect>
         <DockPanel>
             <!-- Tile header (also the drag handle for reordering) -->
-            <!--
-                28px, one line. The header was 44px of two-line identity on a
-                tile whose whole purpose is the video underneath it; across a
-                six-tile grid that is a device's worth of screen spent on
-                repeating what the row in the sidebar already says.
-
-                The serial moved into the tooltip and the accessible name. It
-                is an opaque string nobody reads twice, and it is still one
-                hover away.
-            -->
             <Border DockPanel.Dock="Top"
-                    Height="28"
+                    Height="44"
                     Background="{DynamicResource SurfacePanel}"
                     BorderBrush="{DynamicResource BorderDefault}" BorderThickness="0,0,0,1"
-                    CornerRadius="10,10,0,0"
-                    Padding="8,0"
+                    CornerRadius="15,15,0,0"
+                    Padding="12,0"
                     Cursor="SizeAll"
                     MouseLeftButtonDown="OnHeaderMouseDown"
                     MouseMove="OnHeaderMouseMove"
@@ -84,7 +79,7 @@
 
                     <TextBlock x:Name="TitleText" Grid.Column="1" Text="Device"
                                VerticalAlignment="Center"
-                               FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}"
+                               FontWeight="SemiBold" FontSize="{DynamicResource FontSizeMd}"
                                TextTrimming="CharacterEllipsis" />
 
                     <!-- Kept for the serial, which is now announced and
@@ -110,6 +105,25 @@
                                 ToolTip="Stop mirror" />
                     </StackPanel>
                 </Grid>
+            </Border>
+
+            <Border DockPanel.Dock="Bottom" Padding="0,6" Background="{DynamicResource SurfacePanel}" CornerRadius="0,0,15,15">
+                <WrapPanel HorizontalAlignment="Center">
+                    <Button Content="{StaticResource IconBack}" Style="{StaticResource IconButton}"
+                            AutomationProperties.Name="Back" ToolTip="Back" Click="OnBack" />
+                    <Button Content="{StaticResource IconHome}" Style="{StaticResource IconButton}"
+                            AutomationProperties.Name="Home" ToolTip="Home" Click="OnHome" />
+                    <Button Content="{StaticResource IconRecents}" Style="{StaticResource IconButton}"
+                            AutomationProperties.Name="Recent apps" ToolTip="Recent apps" Click="OnRecents" />
+                    <Button Content="{Binding Content, ElementName=AudioBtn}" Style="{StaticResource IconButton}" IsEnabled="{Binding IsEnabled, ElementName=AudioBtn}"
+                            AutomationProperties.Name="Audio" ToolTip="{Binding ToolTip, ElementName=AudioBtn}" Click="OnAudioToggle" />
+                    <Button Content="{StaticResource IconCamera}" Style="{StaticResource IconButton}"
+                            AutomationProperties.Name="Screenshot" ToolTip="Screenshot" Click="OnScreenshot" />
+                    <Button Content="{Binding Content, ElementName=RecordBtn}" Style="{StaticResource IconButton}" IsEnabled="{Binding IsEnabled, ElementName=RecordBtn}"
+                            AutomationProperties.Name="Recording" ToolTip="{Binding ToolTip, ElementName=RecordBtn}" Click="OnRecordToggle" />
+                    <Button Content="{StaticResource IconPower}" Style="{StaticResource IconButton}"
+                            AutomationProperties.Name="Power" ToolTip="Power" Click="OnPower" />
+                </WrapPanel>
             </Border>
 
             <!-- Body -->

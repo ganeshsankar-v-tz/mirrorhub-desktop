@@ -105,7 +105,7 @@
     <Color x:Key="InvariantOverlayBorderColor">#2EE7EAF0</Color>
     <Color x:Key="InvariantOverlayHoverColor">#24E7EAF0</Color>
     <Color x:Key="InvariantOverlayActiveColor">#38E7EAF0</Color>
-    <Color x:Key="InvariantFocusRingColor">#36C5BA</Color>
+    <Color x:Key="InvariantFocusRingColor">#80A5FF</Color>
     <Color x:Key="InvariantRecordPulseColor">#F26D6D</Color>
 
     <SolidColorBrush x:Key="SurfaceSunken"           Color="{StaticResource SurfaceSunkenColor}" />

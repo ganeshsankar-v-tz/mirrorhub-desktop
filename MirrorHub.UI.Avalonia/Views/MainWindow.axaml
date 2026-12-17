@@ -27,7 +27,7 @@
           instances rather than each building their own.
         -->
         <DataTemplate x:Key="TileTemplate" x:DataType="vm:MirrorTileViewModel">
-            <Border Margin="6" Padding="10" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderSubtle}" Background="{DynamicResource SurfaceRaised}">
+            <Border Margin="6" Padding="10" CornerRadius="15" BorderThickness="1" BorderBrush="{DynamicResource BorderSubtle}" Background="{DynamicResource SurfaceRaised}">
                 <DockPanel>
                     <!--
                       The header is the drag handle, not the whole tile: the
@@ -38,8 +38,9 @@
                                 Background="Transparent"
                                 PointerPressed="OnTileHeaderPressed"
                                 ToolTip.Tip="Drag to rearrange">
-                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" />
                         <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding Device.ConnectionLabel}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
                             <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
                             <TextBlock Text="●" FontSize="11" Foreground="{DynamicResource StatusDangerIndicator}"
                                        IsVisible="{Binding IsRecording}" />
@@ -59,6 +60,14 @@
                     <WrapPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
                                 HorizontalAlignment="Center" ItemSpacing="4" LineSpacing="4" Margin="0,6,0,0"
                                 IsEnabled="{Binding IsConnected}">
+                        <WrapPanel.Styles>
+                            <Style Selector="Button">
+                                <Setter Property="Padding" Value="5,3" />
+                                <Setter Property="MinWidth" Value="26" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                        </WrapPanel.Styles>
                         <Button Content="◁" ToolTip.Tip="Back" AutomationProperties.Name="Back" Command="{Binding BackCommand}" />
                         <Button Content="○" ToolTip.Tip="Home" AutomationProperties.Name="Home" Command="{Binding HomeCommand}" />
                         <Button Content="□" ToolTip.Tip="Recents" AutomationProperties.Name="Recents" Command="{Binding RecentsCommand}" />
@@ -100,55 +109,27 @@
              focus is for working on one while the others stay visible. -->
         <Border Grid.Row="0" Padding="14,10" Background="{DynamicResource SurfacePanel}" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderSubtle}"
                 IsVisible="{Binding IsChromeVisible}">
-            <WrapPanel Name="WorkspaceToolbar" ItemSpacing="6" LineSpacing="6">
-                <TextBlock Text="MirrorHub" FontSize="16" FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <Button Classes="primary" Content="Mirror selected" Command="{Binding MirrorSelectedCommand}" />
-                <Button Content="Mirror all" Command="{Binding MirrorAllCommand}" />
-                <Button Content="Stop all" Command="{Binding StopAllCommand}" />
-                <Button Content="Broadcast" AutomationProperties.Name="Broadcast" Click="OnBroadcast" />
-                <Button Content="Workspaces" AutomationProperties.Name="Workspaces" Click="OnPresets" />
-                <Button Content="Recordings" AutomationProperties.Name="Recordings" Click="OnRecordings" />
-
-                <!-- Disabled with the reason attached rather than absent, so
-                     someone looking for the feature finds out why it is not
-                     here instead of concluding it does not exist. The tooltip
-                     carries the explanation on builds whose FFmpeg cannot
-                     encode. -->
-                <Button Command="{Binding ToggleCombinedRecordingCommand}"
-                        IsEnabled="{x:Static vm:MainViewModel.CanRecordCombined}"
-                        ToolTip.Tip="{x:Static vm:MainViewModel.CombinedRecordingTooltip}"
-                        AutomationProperties.Name="Record all devices to one video"
-                        Content="{Binding IsRecordingCombined, Converter={StaticResource CombinedRecordLabel}}" />
-
-                <Border Width="1" Background="{DynamicResource BorderSubtle}" Margin="4,2" />
-
-                <!-- View mode -->
-                <Button Content="Grid" AutomationProperties.Name="Grid view" Command="{Binding ShowGridCommand}" />
-                <Button Content="Tabs" AutomationProperties.Name="Tabs view" Command="{Binding ShowTabsCommand}" />
-
-                <!-- Columns, only meaningful in grid view. -->
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
-                            IsVisible="{Binding IsGridView}">
-                    <TextBlock Text="Columns" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" FontSize="12" />
-                    <ComboBox MinWidth="80" AutomationProperties.Name="Columns"
-                              ItemsSource="{Binding ColumnChoices}"
-                              SelectedItem="{Binding GridColumns}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="x:Int32">
-                                <TextBlock Text="{Binding Converter={StaticResource ColumnChoiceConverter}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Classes="nav" Content="◐" AutomationProperties.Name="Switch light or dark theme"
+                        ToolTip.Tip="Switch light or dark theme" Command="{Binding SwitchThemeCommand}" />
+                    <Button Classes="primary" Content="+  Connect device" Click="OnConnectWifi" />
                 </StackPanel>
-
-                <Border Width="1" Background="{DynamicResource BorderSubtle}" Margin="4,2" />
-                <Button Content="Connect Wi-Fi" Click="OnConnectWifi" />
-                <Button Content="Pair Wi-Fi" Click="OnPairWifi" />
-                <Border Width="1" Background="{DynamicResource BorderSubtle}" Margin="4,2" />
-                <Button Content="Device settings" Click="OnDeviceSettings" />
-                <Button Content="Settings" Click="OnSettings" />
-            </WrapPanel>
+                <WrapPanel Name="WorkspaceToolbar" ItemSpacing="8" LineSpacing="6">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="9" Margin="2,0,18,0">
+                        <Border CornerRadius="9" Width="32" Height="32" Background="{DynamicResource ActionPrimaryRest}">
+                            <Path Data="M1,2 H21 V18 H1 Z M1,7 H21 M8,7 V18" Stroke="{DynamicResource ActionPrimaryText}"
+                                  StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="MirrorHub" FontSize="19" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Classes="nav" Content="Workspace" Foreground="{DynamicResource TextAccent}"
+                            BorderThickness="0,0,0,2" BorderBrush="{DynamicResource ActionPrimaryRest}" Command="{Binding ShowGridCommand}" />
+                    <Button Classes="nav" Content="Recordings" Click="OnRecordings" />
+                    <Button Classes="nav" Content="Settings" Click="OnSettings" />
+                </WrapPanel>
+            </DockPanel>
         </Border>
 
         <!--
@@ -164,22 +145,78 @@
             </StackPanel>
         </Border>
 
-        <Grid Grid.Row="1" ColumnDefinitions="260,*"
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,*"
               IsVisible="{Binding BlockingProblem, Converter={x:Static ObjectConverters.IsNull}}">
 
-            <!-- Device list -->
-            <Border Grid.Column="0" Background="{DynamicResource SurfacePanel}" Padding="8">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Devices" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextSecondary}" Margin="4,4,4,8" />
+            <Border Grid.Column="1" Padding="14,10" IsVisible="{Binding IsChromeVisible}">
+                <WrapPanel Name="StageToolbar" ItemSpacing="6" LineSpacing="6">
+                    <TextBlock Text="{Binding SelectedGroup.Name, TargetNullValue=All devices, FallbackValue=All devices}" MaxWidth="155" TextTrimming="CharacterEllipsis" FontSize="18" FontWeight="SemiBold" Margin="0,0,10,0"
+                               Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                    <Button Content="Grid" Classes.primary="{Binding IsGridView}" AutomationProperties.Name="Grid view" Command="{Binding ShowGridCommand}" />
+                    <Button Content="Focus" Classes.primary="{Binding IsFocusMode}" Command="{Binding ToggleFocusOnSelectionCommand}"
+                            IsEnabled="{Binding Tiles.Count}" />
+                    <Button Content="Tabs" Classes.primary="{Binding IsTabsView}" AutomationProperties.Name="Tabs view" Command="{Binding ShowTabsCommand}" />
+                    <!-- Disabled with the reason attached rather than absent, so
+                         someone looking for the feature finds out why it is not
+                         here instead of concluding it does not exist. The tooltip
+                         carries the explanation on builds whose FFmpeg cannot
+                         encode. -->
+                    <Button Command="{Binding ToggleCombinedRecordingCommand}"
+                            IsEnabled="{x:Static vm:MainViewModel.CanRecordCombined}"
+                            ToolTip.Tip="{x:Static vm:MainViewModel.CombinedRecordingTooltip}"
+                            AutomationProperties.Name="Record all devices to one video"
+                            Content="{Binding IsRecordingCombined, Converter={StaticResource CombinedRecordLabel}}" />
 
+                    <Border Width="1" Background="{DynamicResource BorderSubtle}" Margin="4,2" />
+
+                    <!-- Columns, only meaningful in grid view. -->
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                IsVisible="{Binding IsGridView}">
+                        <TextBlock Text="Columns" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" FontSize="12" />
+                        <ComboBox MinWidth="80" AutomationProperties.Name="Columns"
+                                  ItemsSource="{Binding ColumnChoices}"
+                                  SelectedItem="{Binding GridColumns}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <TextBlock Text="{Binding Converter={StaticResource ColumnChoiceConverter}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <Border Width="1" Background="{DynamicResource BorderSubtle}" Margin="4,2" />
+                    <Button Content="Broadcast" Click="OnBroadcast" />
+                    <Button Content="Workspaces" Click="OnPresets" />
+                </WrapPanel>
+            </Border>
+
+            <!-- Device list -->
+            <Border Grid.Column="0" Grid.RowSpan="2" Width="236" IsVisible="{Binding IsChromeVisible}"
+                    BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderSubtle}"
+                    Background="{DynamicResource SurfacePanel}" Padding="8">
+
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="6,4,4,10">
+                        <TextBlock Text="Devices" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Devices.Count}" Margin="10,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+                        <Button Grid.Column="2" Content="↻" Classes="nav" Command="{Binding RefreshDevicesCommand}" AutomationProperties.Name="Refresh devices" />
+                    </Grid>
+                    <WrapPanel DockPanel.Dock="Bottom" ItemSpacing="5" LineSpacing="5" Margin="4,4">
+                        <Button Content="Pair Wi-Fi" Click="OnPairWifi" />
+                        <Button Content="Device settings" Click="OnDeviceSettings" />
+                    </WrapPanel>
+                    <WrapPanel DockPanel.Dock="Top" ItemSpacing="5" LineSpacing="5" Margin="4,0,4,10">
+                        <Button Classes="primary" Content="Mirror selected" Command="{Binding MirrorSelectedCommand}" />
+                        <Button Content="Mirror all" Command="{Binding MirrorAllCommand}" />
+                        <Button Content="Stop all" Command="{Binding StopAllCommand}" />
+                    </WrapPanel>
                     <!-- A bench of twenty is a scrolling list, and scrolling
                          to find the phone already in your hand is what wears
                          people down. -->
                     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,0,4,8">
                         <TextBox Name="DeviceSearchBox" Grid.Column="0"
                                  Text="{Binding DeviceQuery}"
-                                 PlaceholderText="Filter by name, model or serial"
+                                 PlaceholderText="Find a device"
                                  AutomationProperties.Name="Filter devices"
                                  FontSize="12" />
                         <Button Grid.Column="1" Content="✕" Margin="4,0,0,0"
@@ -232,18 +269,26 @@
                              Background="Transparent">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel Spacing="2" Margin="2">
-                                    <TextBlock Text="{Binding Model}" Foreground="{DynamicResource TextPrimary}" />
-                                    <TextBlock Text="{Binding Serial}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
-                                    <TextBlock Text="{Binding State}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
-                                </StackPanel>
+                                <Grid ColumnDefinitions="Auto,*" Margin="2,5">
+                                    <Border Width="22" Height="38" BorderThickness="2" CornerRadius="5"
+                                            BorderBrush="{DynamicResource TextSecondary}" Background="{DynamicResource SurfaceSelected}" Margin="0,0,10,0">
+                                        <Border Width="9" Height="2" Margin="0,0,0,3" VerticalAlignment="Bottom" Background="{DynamicResource TextSecondary}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center" ToolTip.Tip="{Binding Serial}">
+                                        <TextBlock Text="{Binding DisplayModel}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{Binding ConnectionLabel}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+                                            <TextBlock Text="{Binding State}" FontSize="12" Foreground="{DynamicResource TextTertiary}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </DockPanel>
             </Border>
 
-            <Panel Grid.Column="1" x:Name="StageHost">
+            <Panel Grid.Column="1" Grid.Row="1" x:Name="StageHost">
 
                 <!--
                   Grid view. A UniformGrid that fills, with no ScrollViewer:
@@ -386,9 +431,12 @@
         </Border>
 
         <!-- Status strip -->
-        <Border Grid.Row="2" Padding="12,6" Background="{DynamicResource SurfaceRaised}"
+        <Border Grid.Row="2" Padding="16,8" Background="{DynamicResource SurfaceRaised}"
                 IsVisible="{Binding IsChromeVisible}">
-            <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource TextSecondary}" FontSize="12" />
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="Local session" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+                <TextBlock Text="{Binding StatusMessage}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondary}" FontSize="12" />
+            </DockPanel>
         </Border>
 
         <!--
@@ -475,7 +523,7 @@
 
                             <StackPanel Grid.Column="2" Margin="10,10,8,10" Spacing="2">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimary}"
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimary}"
                                                TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding Count, Converter={StaticResource ToastBadge}}"
                                                Foreground="{DynamicResource TextTertiary}" FontSize="11"

@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ctrl="clr-namespace:MirrorHub.App.Controls"
-        Title="Recording Gallery"
+        Title="Recordings"
         Height="620" Width="960"
         MinHeight="480" MinWidth="720"
         Background="{DynamicResource SurfaceCanvas}"
@@ -27,7 +27,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <TextBlock Grid.Row="0" Text="Captured Recordings" Style="{StaticResource H1}" FontSize="18" />
+            <TextBlock Grid.Row="0" Text="Recordings" Style="{StaticResource H1}" FontSize="22" />
 
             <!-- Search and Action Bar -->
             <Grid Grid.Row="1" Margin="0,10,0,10">

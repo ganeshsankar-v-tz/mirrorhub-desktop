@@ -4,15 +4,15 @@
         x:Class="MirrorHub.UI.Avalonia.Views.RecordingsDialog"
         x:DataType="vm:RecordingsViewModel"
         Title="Recordings"
-        Width="620" Height="520"
+        Width="720" Height="560" MinWidth="500" MinHeight="380"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource SurfacePanel}">
 
     <DockPanel Margin="20">
         <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,12">
-            <TextBlock Text="Recordings" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+            <TextBlock Text="Recordings" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
             <TextBlock Foreground="{DynamicResource TextTertiary}" FontSize="12" TextWrapping="Wrap"
-                       Text="A recording that was paused is stored as several files and listed here as one." />
+                       Text="Local videos · Segments from the same session are grouped together." />
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,12,0,0">
@@ -32,17 +32,20 @@
             </StackPanel>
         </StackPanel>
 
-        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="8" Padding="10">
+        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="14" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" Padding="10">
             <ListBox ItemsSource="{Binding Recordings}" SelectedItem="{Binding Selected}"
                      Background="Transparent">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:RecordingItem">
-                        <Grid ColumnDefinitions="*,Auto" Margin="2">
-                            <StackPanel Grid.Column="0" Spacing="2">
-                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimary}" />
+                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,6">
+                            <Border Width="60" Height="44" CornerRadius="8" Background="{DynamicResource SurfaceSelected}" Margin="0,0,12,0">
+                                <TextBlock Text="MP4" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
                                 <TextBlock Text="{Binding When}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center"
+                            <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center"
                                         HorizontalAlignment="Right">
                                 <!-- Absent rather than "unknown" on a build
                                      whose FFmpeg cannot read an MP4 back. A

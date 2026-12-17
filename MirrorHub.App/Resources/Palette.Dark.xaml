@@ -29,14 +29,14 @@
     <Color x:Key="SurfaceOverlayColor">#222834</Color>   <!-- Menus, popovers, toasts, command palette, tooltips -->
     <Color x:Key="SurfaceHoverColor">#222834</Color>   <!-- Row and control hover fill -->
     <Color x:Key="SurfacePressedColor">#2A3140</Color>   <!-- Row and control pressed fill -->
-    <Color x:Key="SurfaceSelectedColor">#103432</Color>   <!-- Selected row fill; always paired with the 2px selection bar -->
+    <Color x:Key="SurfaceSelectedColor">#20314C</Color>   <!-- Selected row fill; always paired with the 2px selection bar -->
 
     <!-- Text. Every role below clears WCAG AA on every surface above. -->
     <Color x:Key="TextPrimaryColor">#E7EAF0</Color>
     <Color x:Key="TextSecondaryColor">#A5AEBC</Color>
     <Color x:Key="TextTertiaryColor">#959CA9</Color>
     <Color x:Key="TextDisabledColor">#7A8290</Color>
-    <Color x:Key="TextAccentColor">#6EDDD0</Color>
+    <Color x:Key="TextAccentColor">#A7C4FF</Color>
     <Color x:Key="TextOnAccentColor">#FFFFFF</Color>
 
     <!-- Borders. Subtle and Default are decorative dividers and card edges.
@@ -46,13 +46,13 @@
     <Color x:Key="BorderSubtleColor">#2A3140</Color>
     <Color x:Key="BorderDefaultColor">#39414F</Color>
     <Color x:Key="BorderStrongColor">#6B7382</Color>
-    <Color x:Key="BorderFocusColor">#36C5BA</Color>
+    <Color x:Key="BorderFocusColor">#80A5FF</Color>
 
     <!-- Actions. Filled buttons DEEPEN on hover in both themes: brightening a
          dark-theme accent drops the white label below 4.5:1. -->
-    <Color x:Key="ActionPrimaryRestColor">#086F72</Color>
-    <Color x:Key="ActionPrimaryHoverColor">#075F64</Color>
-    <Color x:Key="ActionPrimaryActiveColor">#064B51</Color>
+    <Color x:Key="ActionPrimaryRestColor">#305DE9</Color>
+    <Color x:Key="ActionPrimaryHoverColor">#254CC6</Color>
+    <Color x:Key="ActionPrimaryActiveColor">#193C9F</Color>
     <Color x:Key="ActionPrimaryTextColor">#FFFFFF</Color>
     <Color x:Key="ActionSecondaryRestColor">#1A1F28</Color>
     <Color x:Key="ActionSecondaryHoverColor">#222834</Color>
@@ -85,10 +85,10 @@
     <Color x:Key="StatusDangerIndicatorColor">#F26D6D</Color>
     <Color x:Key="StatusDangerSurfaceColor">#2E1717</Color>
     <Color x:Key="StatusDangerBorderColor">#C3403F</Color>
-    <Color x:Key="StatusInfoFgColor">#6EDDD0</Color>
-    <Color x:Key="StatusInfoIndicatorColor">#36C5BA</Color>
-    <Color x:Key="StatusInfoSurfaceColor">#103432</Color>
-    <Color x:Key="StatusInfoBorderColor">#266461</Color>
+    <Color x:Key="StatusInfoFgColor">#A7C4FF</Color>
+    <Color x:Key="StatusInfoIndicatorColor">#80A5FF</Color>
+    <Color x:Key="StatusInfoSurfaceColor">#20314C</Color>
+    <Color x:Key="StatusInfoBorderColor">#435986</Color>
 
     <!-- Invariant. These sit against a mirrored phone screen rather than
          against MirrorHub's own surfaces, so they do not flip with the theme.
@@ -104,7 +104,7 @@
     <Color x:Key="InvariantOverlayBorderColor">#2EE7EAF0</Color>
     <Color x:Key="InvariantOverlayHoverColor">#24E7EAF0</Color>
     <Color x:Key="InvariantOverlayActiveColor">#38E7EAF0</Color>
-    <Color x:Key="InvariantFocusRingColor">#36C5BA</Color>
+    <Color x:Key="InvariantFocusRingColor">#80A5FF</Color>
     <Color x:Key="InvariantRecordPulseColor">#F26D6D</Color>
 
     <SolidColorBrush x:Key="SurfaceSunken"           Color="{StaticResource SurfaceSunkenColor}" />

@@ -55,6 +55,7 @@ public class GridLayoutTests
     [Theory]
     [InlineData(1, 1)]
     [InlineData(2, 2)]
+    [InlineData(3, 3)]
     [InlineData(4, 2)]
     [InlineData(5, 3)]
     [InlineData(9, 3)]

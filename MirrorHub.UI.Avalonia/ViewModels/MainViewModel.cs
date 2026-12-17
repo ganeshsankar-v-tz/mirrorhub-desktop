@@ -7,7 +7,7 @@ using MirrorHub.Core.Input;
 using MirrorHub.Core.Models;
 using MirrorHub.Core.Notifications;
 using MirrorHub.Core.Scrcpy;
-using MirrorHub.Core.Access;
+using MirrorHub.UI.Avalonia.Themes;
 using MirrorHub.Core.Settings;
 
 using MirrorHub.Streaming.Recording;
@@ -720,8 +720,39 @@ public sealed partial class MainViewModel : ObservableObject
         PersistUi();
     }
 
-    [RelayCommand] private void ShowGrid() => ViewMode = ViewMode.Grid;
-    [RelayCommand] private void ShowTabs() => ViewMode = ViewMode.Tabs;
+    [RelayCommand] private void ShowGrid() => ShowLayout(ViewMode.Grid);
+    [RelayCommand] private void ShowTabs() => ShowLayout(ViewMode.Tabs);
+
+    private void ShowLayout(ViewMode mode)
+    {
+        if (_stage.IsFocusMode)
+        {
+            _stage.ClearFocus();
+            StageChanged();
+        }
+        ViewMode = mode;
+    }
+
+    [RelayCommand]
+    private void SwitchTheme()
+    {
+        var next = ThemeManager.Effective == AppTheme.Light ? AppTheme.Dark : AppTheme.Light;
+        if (!ThemeManager.Apply(next))
+        {
+            StatusMessage = "Could not load the requested theme.";
+            return;
+        }
+        try
+        {
+            var current = _settingsStore.Load();
+            current.Ui.Theme = next;
+            _settingsStore.Save(current);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Could not save theme: {ex.Message}";
+        }
+    }
 
     /// <summary>
     /// Saves the view preferences.

@@ -236,6 +236,29 @@ public class StageTests : IDisposable
 
     // --- Focus mode, and how it composes with fullscreen --------------------
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SwitchingLayoutsExitsFocusAndKeepsBothTiles(bool grid)
+    {
+        var vm = NewViewModel();
+        var first = Tile("a", "Pixel");
+        var second = Tile("b", "Galaxy");
+        vm.Tiles.Add(first);
+        vm.Tiles.Add(second);
+        vm.SelectedTile = second;
+        vm.ToggleFocusOnSelectionCommand.Execute(null);
+        Assert.Same(second, vm.FocusedTile);
+
+        if (grid) vm.ShowGridCommand.Execute(null);
+        else vm.ShowTabsCommand.Execute(null);
+
+        Assert.False(vm.IsFocusMode);
+        Assert.Equal(grid, vm.IsGridView);
+        Assert.Equal(!grid, vm.IsTabsView);
+        Assert.Equal([first, second], vm.Tiles);
+    }
+
     [Fact]
     public void FocusPutsOneDeviceOnTheStageAndTheRestInTheFilmstrip()
     {

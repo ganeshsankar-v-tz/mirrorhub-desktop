@@ -78,7 +78,8 @@ public static class GridLayout
         var byCount = tileCount switch
         {
             <= 2 => 2,
-            <= 4 => 2,
+            3 => 3,
+            4 => 2,
             <= 9 => 3,
             _    => 4,
         };

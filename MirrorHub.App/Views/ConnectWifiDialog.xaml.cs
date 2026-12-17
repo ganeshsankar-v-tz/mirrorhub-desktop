@@ -13,6 +13,13 @@ public partial class ConnectWifiDialog : Window
     /// </summary>
     public string HostPort { get; private set; } = string.Empty;
 
+    private void OnPair(object sender, RoutedEventArgs e)
+    {
+        new PairWifiDialog { Owner = this }.ShowDialog();
+        _ = App.MainVm.RefreshDevicesAsync();
+        HostBox.Focus();
+    }
+
     public ConnectWifiDialog()
     {
         InitializeComponent();

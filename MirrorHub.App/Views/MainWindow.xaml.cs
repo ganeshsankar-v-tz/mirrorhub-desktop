@@ -1445,7 +1445,7 @@ public partial class MainWindow : Window
             // The rail never collapses in normal use, but fullscreen means
             // fullscreen: every widget around the mirrors goes.
             Rail.Visibility = Visibility.Collapsed;
-            RailColumn.Width = new GridLength(0);
+
 
             TopToolbar.Visibility = Visibility.Collapsed;
             StatusStrip.Visibility = Visibility.Collapsed;
@@ -1463,7 +1463,7 @@ public partial class MainWindow : Window
             MainColumn.MinWidth = _preFullscreenMainMinWidth;
 
             Rail.Visibility = Visibility.Visible;
-            RailColumn.Width = new GridLength(56);
+
 
             TopToolbar.Visibility = Visibility.Visible;
             StatusStrip.Visibility = Visibility.Visible;
@@ -1768,14 +1768,8 @@ public partial class MainWindow : Window
     /// <summary>See <see cref="ToggleCommandPalette"/> for why this is split.</summary>
     private void ToggleFocusMode()
     {
-        // A tabbed stage already shows one device large; focus mode has
-        // nothing to add there and two ways of saying the same thing is worse
-        // than one.
-        if (App.MainVm.Settings.Ui.ViewMode == ViewMode.Tabs)
-        {
-            SetStatus("Focus mode applies to the grid view.", StatusLevel.Warn);
-            return;
-        }
+        if (_fullscreenTile is not null) return;
+        if (ViewTabsRadio.IsChecked == true) ViewGridRadio.IsChecked = true;
 
         var target = _stage.Focused
                      ?? SelectedDevices().FirstOrDefault()?.Serial
@@ -1806,9 +1800,18 @@ public partial class MainWindow : Window
     {
         if (_fullscreenTile is not null) return;   // fullscreen owns the stage
 
+        FocusButton.Content = _stage.IsFocusMode ? "Back to grid" : "Focus";
         MirrorGrid.Items.Clear();
         Filmstrip.Items.Clear();
         FocusStage.Child = null;
+
+        foreach (var tile in _tiles.Values)
+        {
+            tile.ClearValue(WidthProperty);
+            tile.ClearValue(HeightProperty);
+            tile.ClearValue(MinWidthProperty);
+            tile.ClearValue(MinHeightProperty);
+        }
 
         if (!_stage.IsFocusMode)
         {
@@ -1827,6 +1830,7 @@ public partial class MainWindow : Window
 
             if (_stage.SlotOf(serial) == StageSlot.Stage)
             {
+                tile.MinHeight = 0;
                 FocusStage.Child = tile;
             }
             else
@@ -1834,8 +1838,10 @@ public partial class MainWindow : Window
                 // Small enough to be a filmstrip, large enough to tell two
                 // devices apart. A 90px thumbnail of a phone screen is a
                 // rectangle.
-                tile.Width = 200;
-                tile.Height = 300;
+                tile.MinWidth = 0;
+                tile.MinHeight = 0;
+                tile.Width = 246;
+                tile.Height = 218;
                 Filmstrip.Items.Add(tile);
             }
         }
@@ -1861,8 +1867,10 @@ public partial class MainWindow : Window
             if (!_tiles.TryGetValue(serial, out var tile)) continue;
 
             // Undo the filmstrip sizing, or the tile keeps it in the grid.
-            tile.Width = double.NaN;
-            tile.Height = double.NaN;
+            tile.ClearValue(WidthProperty);
+            tile.ClearValue(HeightProperty);
+            tile.ClearValue(MinWidthProperty);
+            tile.ClearValue(MinHeightProperty);
             MirrorGrid.Items.Add(tile);
         }
 
@@ -2648,7 +2656,8 @@ public partial class MainWindow : Window
         tile.TileReorderRequested += ReorderTiles;
         _tiles[d.Serial] = tile;
         _stage.Add(d.Serial);
-        AddTileToActiveContainer(d, tile);
+        if (_stage.IsFocusMode && _fullscreenTile is null) ApplyStage();
+        else AddTileToActiveContainer(d, tile);
         RelayoutGrid();
         UpdateChrome();
 
@@ -2905,6 +2914,11 @@ public partial class MainWindow : Window
         var mode = ViewTabsRadio.IsChecked == true ? ViewMode.Tabs : ViewMode.Grid;
         var s = App.MainVm.Settings;
         if (s.Ui.ViewMode == mode) return;
+        if (_stage.IsFocusMode)
+        {
+            _stage.ClearFocus();
+            ApplyStage();
+        }
         s.Ui.ViewMode = mode;
         App.MainVm.SaveSettings(s);
         ApplyViewMode();
@@ -3094,28 +3108,20 @@ public partial class MainWindow : Window
         OnStopAllClick(sender, e);
     }
 
-    // ----- Rail (app scope) -----
-
-    private void OnRailWorkspace(object sender, RoutedEventArgs e)
+    private void OnWorkspace(object sender, RoutedEventArgs e)
     {
-        // Already here. Selecting the current destination is a no-op rather
-        // than a reload, but it still has to feel like a press.
-        RailWorkspace.IsSelected = true;
-        RailRecordings.IsSelected = false;
+        if (_stage.IsFocusMode) ToggleFocusMode();
+        ViewGridRadio.IsChecked = true;
+        DeviceList.Focus();
     }
 
-    private void OnRailRecordings(object sender, RoutedEventArgs e)
+    private void OnSwitchTheme(object sender, RoutedEventArgs e)
     {
-        // Recordings becomes a real destination in T29. Until then the rail
-        // opens the existing gallery, so the entry point moves to where it
-        // belongs without the capability changing underneath anyone.
-        OnRecordingsGalleryClick(sender, e);
+        var settings = App.MainVm.Settings;
+        settings.Ui.Theme = App.IsLightTheme(settings.Ui.Theme) ? AppTheme.Dark : AppTheme.Light;
+        App.ApplyTheme(settings.Ui.Theme);
+        App.MainVm.SaveSettings(settings);
     }
-
-    private void OnRailSettings(object sender, RoutedEventArgs e) => OnSettingsClick(sender, e);
-
-    private void OnRailHelp(object sender, RoutedEventArgs e) => ShowWelcomeWizard();
-
 
     private void OnIssueChipClick(object sender, MouseButtonEventArgs e)
     {
@@ -3223,13 +3229,7 @@ public partial class MainWindow : Window
             DeviceCountChip, StatusLabels.Devices(all.Count));
         DeviceCountChip.Visibility = all.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        // The filter earns its place only once the list is long enough to need
-        // it. Below that it is a box asking to be ignored.
         var filtering = !string.IsNullOrWhiteSpace(FilterBox.Text);
-        FilterRow.Visibility = all.Count >= 6 || filtering
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
         var shown = _deviceView?.Cast<object>().Count() ?? all.Count;
         var nothingToShow = shown == 0;
 
@@ -3274,7 +3274,7 @@ public partial class MainWindow : Window
         var isGrid = App.MainVm.Settings.Ui.ViewMode == ViewMode.Grid;
         var fs = _fullscreenTile is not null;
         SetViewVisibility(EmptyState,   !hasTiles);
-        SetViewVisibility(MirrorScroll,  hasTiles && isGrid && !fs);
+        SetViewVisibility(MirrorScroll,  hasTiles && isGrid && !fs && !_stage.IsFocusMode);
         SetViewVisibility(MirrorTabs,    hasTiles && !isGrid && !fs);
     }
 
@@ -3338,7 +3338,8 @@ public partial class MainWindow : Window
         var byCount = tileCount switch
         {
             <= 2 => 2,
-            <= 4 => 2,
+            3 => 3,
+            4 => 2,
             <= 9 => 3,
             _    => 4,
         };

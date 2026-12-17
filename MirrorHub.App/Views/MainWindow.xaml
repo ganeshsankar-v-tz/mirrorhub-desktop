@@ -31,67 +31,44 @@
         <CommandBinding Command="{x:Static app:AppCommands.CommandPalette}"  Executed="CmdCommandPalette" />
     </Window.CommandBindings>
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <!-- The rail never collapses. It is the answer to "where am I", and
-                 56px is 4% of the default window. -->
-            <ColumnDefinition x:Name="RailColumn" Width="56" />
-            <ColumnDefinition x:Name="SidebarColumn" Width="280" MinWidth="240" />
+            <ColumnDefinition x:Name="SidebarColumn" Width="260" MinWidth="240" />
             <ColumnDefinition x:Name="MainColumn" Width="*" MinWidth="480" />
         </Grid.ColumnDefinitions>
 
-        <!-- ================= RAIL ================= -->
-        <!--
-            App-scope only. A control lives in the zone whose scope it acts on:
-            the rail is the application, the panel beside it is the fleet, the
-            toolbar is the workspace, and a tile is one device. Settings and the
-            recording gallery used to sit in the device sidebar's footer, which
-            put three different scopes in one stack of buttons.
-        -->
-        <Border x:Name="Rail" Grid.Column="0"
+        <Border x:Name="Rail" Grid.ColumnSpan="2" Padding="16,10"
                 Background="{DynamicResource SurfacePanel}"
-                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0">
+                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0">
-                    <Image Source="pack://application:,,,/MirrorHub;component/Resources/mirrorhub.ico"
-                           Width="28" Height="28" Margin="0,4,0,10"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
-
-                    <ctrl:RailItem x:Name="RailWorkspace"
-                                   Glyph="{StaticResource IconGrid}"
-                                   Label="Workspace"
-                                   IsSelected="True"
-                                   Click="OnRailWorkspace" />
-
-                    <ctrl:RailItem x:Name="RailRecordings"
-                                   Glyph="{StaticResource IconVideo}"
-                                   Label="Recordings"
-                                   Command="{x:Static app:AppCommands.OpenGallery}"
-                                   Click="OnRailRecordings" />
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,26,0">
+                    <Border CornerRadius="9" Width="32" Height="32" Background="{DynamicResource ActionPrimaryRest}">
+                        <Path Data="M1,2 H21 V18 H1 Z M1,7 H21 M8,7 V18" Stroke="{DynamicResource ActionPrimaryText}"
+                              StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="MirrorHub" Margin="10,0,0,0" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
-
-                <!-- Utilities sit at the foot, away from the destinations. -->
-                <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,8">
-
-                    <ctrl:RailItem x:Name="RailSettings"
-                                   Glyph="{StaticResource IconSettings}"
-                                   Label="Settings"
-                                   Command="{x:Static app:AppCommands.OpenSettings}"
-                                   Click="OnRailSettings" />
-
-                    <ctrl:RailItem x:Name="RailHelp"
-                                   Glyph="{StaticResource IconHelp}"
-                                   Label="Help"
-                                   Command="{x:Static app:AppCommands.ShowWelcome}"
-                                   Click="OnRailHelp" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Help" Style="{StaticResource GhostButton}" Command="{x:Static app:AppCommands.ShowWelcome}" />
+                    <Button Content="◐" FontSize="18" AutomationProperties.Name="Switch light or dark theme"
+                            ToolTip="Switch light or dark theme" Style="{StaticResource GhostButton}" Click="OnSwitchTheme" Margin="6,0,12,0" />
+                    <Button Content="+  Connect device" Style="{StaticResource AccentButton}" Command="{x:Static app:AppCommands.ConnectWifi}" />
                 </StackPanel>
-
-                <!-- Spacer so the two groups sit apart. -->
-                <Border />
+                <WrapPanel VerticalAlignment="Center">
+                    <Border BorderThickness="0,0,0,2" BorderBrush="{DynamicResource ActionPrimaryRest}">
+                        <Button Content="Workspace" Foreground="{DynamicResource TextAccent}" Style="{StaticResource GhostButton}" Click="OnWorkspace" />
+                    </Border>
+                    <Button Content="Recordings" Margin="8,0" Style="{StaticResource GhostButton}" Command="{x:Static app:AppCommands.OpenGallery}" />
+                    <Button Content="Settings" Style="{StaticResource GhostButton}" Command="{x:Static app:AppCommands.OpenSettings}" />
+                </WrapPanel>
             </DockPanel>
         </Border>
 
         <!-- ================= SIDEBAR ================= -->
-        <Border x:Name="Sidebar" Grid.Column="1" Background="{DynamicResource SurfacePanel}"
+        <Border x:Name="Sidebar" Grid.Row="1" Background="{DynamicResource SurfacePanel}"
                 BorderBrush="{DynamicResource BorderDefault}" BorderThickness="0,0,1,0">
             <DockPanel>
 
@@ -153,34 +130,35 @@
                                 </ContextMenu>
                             </Button.ContextMenu>
                         </Button>
-                        <Button x:Name="PairWifiBtn"
-                                Content="{StaticResource IconLink}" Style="{StaticResource IconButton}"
-                                AutomationProperties.Name="Pair a device over Wi-Fi"
-                                Click="OnPairWifiClick"
-                                ctrl:Hint.Text="Pair a new device (Android 11+)"
-                                ctrl:Hint.Command="{x:Static app:AppCommands.PairWifi}">
-                        </Button>
-                        <Button x:Name="ConnectWifiBtn"
-                                Content="{StaticResource IconWifi}" Style="{StaticResource IconButton}"
-                                AutomationProperties.Name="Connect over Wi-Fi"
-                                Click="OnConnectWifiClick"
-                                ctrl:Hint.Text="Connect over Wi-Fi"
-                                ctrl:Hint.Command="{x:Static app:AppCommands.ConnectWifi}">
-                        </Button>
                     </StackPanel>
                 </Grid>
 
-                <!-- Filter. Appears once the list is long enough to need it;
-                     below that it is a box asking to be ignored. -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="12,8,12,14">
+                    <Button Content="Device groups" Click="OnGroupsClick" Style="{StaticResource GhostButton}" />
+                    <Button Content="Pair over Wi-Fi" Command="{x:Static app:AppCommands.PairWifi}" Margin="0,6,0,0" />
+                </StackPanel>
                 <Border x:Name="FilterRow" DockPanel.Dock="Top"
-                        Visibility="Collapsed"
                         Margin="16,0,12,8">
+                    <Grid>
                     <TextBox x:Name="FilterBox"
                              Padding="8,5"
                              TextChanged="OnFilterChanged"
                              ctrl:Hint.Text="Filter devices"
                              ctrl:Hint.Command="{x:Static app:AppCommands.FilterDevices}"
                              AutomationProperties.Name="Filter devices" />
+                    <TextBlock IsHitTestVisible="False" Margin="10,0" VerticalAlignment="Center" Text="Find a device" Foreground="{DynamicResource TextTertiary}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=FilterBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    </Grid>
                 </Border>
 
                 <!--
@@ -309,7 +287,7 @@
                                                Foreground="{DynamicResource TextPrimary}"
                                                TextTrimming="CharacterEllipsis" />
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Serial}"
+                                        <TextBlock Text="{Binding ConnectionLabel}" ToolTip="{Binding Serial}"
                                                    FontSize="{DynamicResource FontSizeXs}"
                                                    Foreground="{DynamicResource TextTertiary}"
                                                    TextTrimming="CharacterEllipsis" />
@@ -343,7 +321,7 @@
         </Border>
 
         <!-- ================= MAIN AREA ================= -->
-        <DockPanel Grid.Column="2" Background="{DynamicResource SurfaceCanvas}"
+        <DockPanel Grid.Row="1" Grid.Column="1" Background="{DynamicResource SurfaceCanvas}"
                    AllowDrop="True"
                    DragEnter="OnMainDragEnter"
                    DragOver="OnMainDragOver"
@@ -351,7 +329,7 @@
 
 
             <!-- Top toolbar -->
-            <Border x:Name="TopToolbar" DockPanel.Dock="Top" Background="{DynamicResource SurfacePanel}"
+            <Border x:Name="TopToolbar" DockPanel.Dock="Top" Background="{DynamicResource SurfaceCanvas}"
                     BorderBrush="{DynamicResource BorderDefault}" BorderThickness="0,0,0,1"
                     Padding="20,12">
                 <Grid>
@@ -379,16 +357,8 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <!--
-                        No title here. The toolbar was already over-committed at
-                        the window's own default width: "Mirror grid" rendered as
-                        "Mirror g" before the rail existed, and the rail's 56px
-                        collapsed it entirely. The redesigned stage toolbar has
-                        no title, because the rail already answers "where am I".
-                        The count stays: it is the one piece of information the
-                        title block carried.
-                    -->
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="All devices" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Margin="0,0,12,0" />
                         <Border CornerRadius="10" Padding="8,2"
                                 Background="{DynamicResource SurfaceRaised}"
                                 BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
@@ -448,6 +418,8 @@
                             </StackPanel>
                         </Border>
 
+                        <Button x:Name="FocusButton" Content="Focus" Margin="0,0,10,0"
+                                Command="{x:Static app:AppCommands.ToggleFocus}" />
                         <!-- App-wide fullscreen: one press hides every widget around
                              the mirrors (device sidebar, this toolbar, banners,
                              status strip) and leaves the grid on its own. -->
@@ -1137,7 +1109,7 @@
             used. See GestureMigrations.
         -->
         <Border x:Name="PaletteOverlay"
-                Grid.Column="0" Grid.ColumnSpan="3"
+                Grid.RowSpan="2" Grid.ColumnSpan="2"
                 Visibility="Collapsed"
                 Background="{DynamicResource InvariantOverlayScrim}"
                 KeyDown="OnPaletteKeyDown"

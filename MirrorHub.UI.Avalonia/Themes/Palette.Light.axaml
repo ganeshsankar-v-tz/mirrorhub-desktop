@@ -25,41 +25,41 @@
          border, not by a colour step. This is why the light theme is not an
          inverted dark theme. -->
     <Color x:Key="SurfaceSunkenColor">#E4E9F0</Color>   <!-- Video letterbox chrome, inset wells, track backgrounds -->
-    <Color x:Key="SurfaceCanvasColor">#EEF1F5</Color>   <!-- App background, stage background -->
-    <Color x:Key="SurfacePanelColor">#F7F9FC</Color>   <!-- Rail, fleet panel, toolbar, status rail -->
+    <Color x:Key="SurfaceCanvasColor">#F2F4F8</Color>   <!-- App background, stage background -->
+    <Color x:Key="SurfacePanelColor">#FFFFFF</Color>   <!-- Rail, fleet panel, toolbar, status rail -->
     <Color x:Key="SurfaceRaisedColor">#FFFFFF</Color>   <!-- Cards, mirror tiles, inputs, dialogs -->
     <Color x:Key="SurfaceOverlayColor">#FFFFFF</Color>   <!-- Menus, popovers, toasts, command palette -->
     <Color x:Key="SurfaceHoverColor">#E8EDF3</Color>   <!-- Row and control hover fill -->
     <Color x:Key="SurfacePressedColor">#DCE3EC</Color>   <!-- Row and control pressed fill -->
-    <Color x:Key="SurfaceSelectedColor">#DBF4F1</Color>   <!-- Selected row fill; always paired with the 2px selection bar -->
+    <Color x:Key="SurfaceSelectedColor">#EBF1FF</Color>   <!-- Selected row fill; always paired with the 2px selection bar -->
 
     <!-- Text. Every role below clears WCAG AA on every surface above. -->
-    <Color x:Key="TextPrimaryColor">#0F141B</Color>
-    <Color x:Key="TextSecondaryColor">#47525F</Color>
-    <Color x:Key="TextTertiaryColor">#5B6673</Color>
+    <Color x:Key="TextPrimaryColor">#192338</Color>
+    <Color x:Key="TextSecondaryColor">#4C5D75</Color>
+    <Color x:Key="TextTertiaryColor">#55647A</Color>
     <Color x:Key="TextDisabledColor">#727C89</Color>
-    <Color x:Key="TextAccentColor">#07575A</Color>
+    <Color x:Key="TextAccentColor">#2146BB</Color>
     <Color x:Key="TextOnAccentColor">#FFFFFF</Color>
 
     <!-- Borders. Subtle and Default are decorative dividers and card edges.
          Strong is the only one that identifies a control (input outlines,
          secondary-button edges, toggle tracks) and is held to 3:1. Focus is
          the ring. -->
-    <Color x:Key="BorderSubtleColor">#DDE3EB</Color>
+    <Color x:Key="BorderSubtleColor">#DFE4ED</Color>
     <Color x:Key="BorderDefaultColor">#C4CEDA</Color>
     <Color x:Key="BorderStrongColor">#7D8796</Color>
-    <Color x:Key="BorderFocusColor">#06686C</Color>
+    <Color x:Key="BorderFocusColor">#305DE9</Color>
 
     <!-- Actions. Filled buttons DEEPEN on hover in both themes: brightening a
          dark-theme accent drops the white label below 4.5:1. -->
-    <Color x:Key="ActionPrimaryRestColor">#06686C</Color>
-    <Color x:Key="ActionPrimaryHoverColor">#07575A</Color>
-    <Color x:Key="ActionPrimaryActiveColor">#084349</Color>
+    <Color x:Key="ActionPrimaryRestColor">#305DE9</Color>
+    <Color x:Key="ActionPrimaryHoverColor">#2146BB</Color>
+    <Color x:Key="ActionPrimaryActiveColor">#17388F</Color>
     <Color x:Key="ActionPrimaryTextColor">#FFFFFF</Color>
     <Color x:Key="ActionSecondaryRestColor">#FFFFFF</Color>
     <Color x:Key="ActionSecondaryHoverColor">#E8EDF3</Color>
     <Color x:Key="ActionSecondaryActiveColor">#DCE3EC</Color>
-    <Color x:Key="ActionSecondaryTextColor">#0F141B</Color>
+    <Color x:Key="ActionSecondaryTextColor">#192338</Color>
     <Color x:Key="ActionSecondaryBorderColor">#7D8796</Color>
     <Color x:Key="ActionDangerRestColor">#C62F22</Color>
     <Color x:Key="ActionDangerHoverColor">#AE281C</Color>
@@ -67,10 +67,10 @@
     <Color x:Key="ActionDangerTextColor">#FFFFFF</Color>
     <Color x:Key="ActionDisabledFillColor">#E4E9F0</Color>
     <Color x:Key="ActionDisabledTextColor">#727C89</Color>
-    <Color x:Key="ActionDisabledBorderColor">#DDE3EB</Color>
+    <Color x:Key="ActionDisabledBorderColor">#DFE4ED</Color>
     <Color x:Key="ActionGhostHoverColor">#E8EDF3</Color>
     <Color x:Key="ActionGhostActiveColor">#DCE3EC</Color>
-    <Color x:Key="ActionGhostTextColor">#47525F</Color>
+    <Color x:Key="ActionGhostTextColor">#4C5D75</Color>
 
     <!-- Status. Fg is text, Indicator is the shape (3:1 non-text), Surface and
          Border are for banners and chips. Never the only cue: see
@@ -87,10 +87,10 @@
     <Color x:Key="StatusDangerIndicatorColor">#D92D20</Color>
     <Color x:Key="StatusDangerSurfaceColor">#FDE9E7</Color>
     <Color x:Key="StatusDangerBorderColor">#F1B3AD</Color>
-    <Color x:Key="StatusInfoFgColor">#07575A</Color>
-    <Color x:Key="StatusInfoIndicatorColor">#06686C</Color>
-    <Color x:Key="StatusInfoSurfaceColor">#DBF4F1</Color>
-    <Color x:Key="StatusInfoBorderColor">#9ED7D1</Color>
+    <Color x:Key="StatusInfoFgColor">#2146BB</Color>
+    <Color x:Key="StatusInfoIndicatorColor">#305DE9</Color>
+    <Color x:Key="StatusInfoSurfaceColor">#EBF1FF</Color>
+    <Color x:Key="StatusInfoBorderColor">#ADC4FF</Color>
 
     <!-- Invariant. These sit against a mirrored phone screen rather than
          against MirrorHub's own surfaces, so they do not flip with the theme.
@@ -106,7 +106,7 @@
     <Color x:Key="InvariantOverlayBorderColor">#2EE7EAF0</Color>
     <Color x:Key="InvariantOverlayHoverColor">#24E7EAF0</Color>
     <Color x:Key="InvariantOverlayActiveColor">#38E7EAF0</Color>
-    <Color x:Key="InvariantFocusRingColor">#36C5BA</Color>
+    <Color x:Key="InvariantFocusRingColor">#80A5FF</Color>
     <Color x:Key="InvariantRecordPulseColor">#F26D6D</Color>
 
     <SolidColorBrush x:Key="SurfaceSunken"           Color="{StaticResource SurfaceSunkenColor}" />

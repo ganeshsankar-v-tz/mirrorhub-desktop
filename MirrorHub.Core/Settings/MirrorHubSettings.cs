@@ -120,7 +120,7 @@ public sealed class UiSettings
     public double SafeTextScale => Math.Clamp(TextScale, 1.0, 1.5);
 
     /// <summary>Which colour palette to load. Dark is the original look.</summary>
-    public AppTheme Theme { get; set; } = AppTheme.Dark;
+    public AppTheme Theme { get; set; } = AppTheme.Light;
 }
 
 /// <summary>

@@ -13,5 +13,12 @@ public partial class ConnectWifiDialog : Window
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 
+    private async void OnPair(object? sender, RoutedEventArgs e)
+    {
+        if (App.Adb is null) return;
+        await new PairWifiDialog { DataContext = new ViewModels.PairWifiViewModel(App.Adb) }
+            .ShowDialog(this);
+    }
+
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
 }

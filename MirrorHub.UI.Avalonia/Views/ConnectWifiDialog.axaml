@@ -3,14 +3,23 @@
         xmlns:vm="using:MirrorHub.UI.Avalonia.ViewModels"
         x:Class="MirrorHub.UI.Avalonia.Views.ConnectWifiDialog"
         x:DataType="vm:ConnectWifiViewModel"
-        Title="Connect over Wi-Fi"
+        Title="Connect a device"
         Width="460" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         Background="{DynamicResource SurfacePanel}">
 
     <StackPanel Margin="20" Spacing="12">
-        <TextBlock Text="Connect over Wi-Fi" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+        <TextBlock Text="Connect a device" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                   Text="For USB, enable USB debugging and approve this computer on your phone." />
+        <Border Background="{DynamicResource SurfaceSelected}" CornerRadius="10" Padding="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock Text="First Wi-Fi connection? Pair using a QR code or six-digit code."
+                           VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}" />
+                <Button Grid.Column="1" Content="Pair device" Click="OnPair" />
+            </Grid>
+        </Border>
         <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
                    Text="Turn on wireless debugging on the device, then enter the IP address and port it shows." />
 

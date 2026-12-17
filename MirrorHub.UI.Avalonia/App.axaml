@@ -11,6 +11,11 @@
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderDefault}" />
         </Style>
+        <Style Selector="Button.nav">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        </Style>
         <Style Selector="Button.primary">
             <Setter Property="Background" Value="{DynamicResource ActionPrimaryRest}" />
             <Setter Property="Foreground" Value="{DynamicResource ActionPrimaryText}" />

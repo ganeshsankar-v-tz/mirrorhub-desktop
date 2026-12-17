@@ -31,4 +31,8 @@ public sealed record AndroidDevice(
     DeviceState State,
     DeviceTransport Transport,
     string? Model,
-    string? Product);
+    string? Product)
+{
+    public string ConnectionLabel => Transport == DeviceTransport.Usb ? "USB" : "Wi-Fi";
+    public string DisplayModel => string.IsNullOrWhiteSpace(Model) ? Serial : Model;
+}
