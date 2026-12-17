@@ -1,0 +1,158 @@
+<Window x:Class="MirrorHub.App.Views.BroadcastDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Broadcast to devices"
+        Height="560" Width="640"
+        MinHeight="420" MinWidth="520"
+        Background="{DynamicResource SurfaceCanvas}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        WindowStyle="ToolWindow"
+        Icon="pack://application:,,,/MirrorHub;component/Resources/mirrorhub.ico">
+    <DockPanel Margin="24">
+
+        <TextBlock DockPanel.Dock="Top" Text="Broadcast"
+                   Style="{StaticResource H1}" FontSize="17" />
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap"
+                   Style="{StaticResource Small}" Margin="0,4,0,16">
+            Type once and send to several devices at a time. The text goes to
+            whatever input field each phone has focused, verbatim.
+        </TextBlock>
+
+        <!--
+            The target set, visible and editable.
+
+            This dialog used to send to every mirroring device with no way to
+            see the list and no way to change it - the only clue was a count in
+            a sentence afterwards. Typing into every phone at once is the least
+            reversible thing this application does, and it was the one action
+            with an invisible blast radius.
+        -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock x:Name="TargetsHeading"
+                       Text="Send to"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="All" Padding="10,3" Margin="0,0,6,0"
+                        AutomationProperties.Name="Select every device"
+                        Click="OnSelectAll" />
+                <Button Content="None" Padding="10,3"
+                        AutomationProperties.Name="Clear every device"
+                        Click="OnSelectNone" />
+            </StackPanel>
+        </DockPanel>
+
+        <Border DockPanel.Dock="Top"
+                MaxHeight="150" Margin="0,0,0,16"
+                Background="{DynamicResource SurfaceRaised}"
+                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                CornerRadius="8">
+            <Grid>
+                <TextBlock x:Name="NoTargets"
+                           Text="No devices are mirroring. Start a mirror first."
+                           Margin="12"
+                           Visibility="Collapsed"
+                           Foreground="{DynamicResource TextSecondary}" />
+
+                <ScrollViewer x:Name="TargetScroll" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="TargetList" Margin="6">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="6,3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <CheckBox IsChecked="{Binding IsSelected}"
+                                              Content="{Binding Name}"
+                                              VerticalAlignment="Center"
+                                              Click="OnTargetToggled" />
+
+                                    <!-- The per-device result. "3 sent, 1
+                                         failed" tells you a device failed but
+                                         not which one, so the only way to find
+                                         out was to try them one at a time. -->
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding Detail}"
+                                               VerticalAlignment="Center"
+                                               Margin="12,0,0,0"
+                                               FontSize="{DynamicResource FontSizeXs}"
+                                               Foreground="{DynamicResource TextSecondary}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+            <TextBlock x:Name="ResultsText"
+                       Style="{StaticResource Small}"
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed"
+                       Margin="0,0,0,12" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Keys:" Style="{StaticResource Small}"
+                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button x:Name="HomeBtn" Padding="8,4" Margin="0,0,6,0"
+                            AutomationProperties.Name="Home" Click="OnSendHome">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{StaticResource IconHome}" Style="{StaticResource IconGlyph}" Margin="0,0,6,0" />
+                            <TextBlock Text="Home" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BackBtn" Padding="8,4" Margin="0,0,6,0"
+                            AutomationProperties.Name="Back" Click="OnSendBack">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{StaticResource IconBack}" Style="{StaticResource IconGlyph}" Margin="0,0,6,0" />
+                            <TextBlock Text="Back" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="RecentsBtn" Padding="8,4" Margin="0,0,6,0"
+                            AutomationProperties.Name="Recents" Click="OnSendRecents">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{StaticResource IconRecents}" Style="{StaticResource IconGlyph}" Margin="0,0,6,0" />
+                            <TextBlock Text="Recents" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="PowerBtn" Padding="8,4" Margin="0,0,6,0"
+                            AutomationProperties.Name="Power" Click="OnSendPower">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{StaticResource IconPower}" Style="{StaticResource IconGlyph}" Margin="0,0,6,0" />
+                            <TextBlock Text="Power" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Close" Padding="18,7" Margin="0,0,10,0"
+                            Click="OnClose" />
+                    <Button x:Name="SendBtn"
+                            Style="{StaticResource AccentButton}"
+                            Padding="18,7" IsDefault="True"
+                            Click="OnSend">
+                        <TextBlock x:Name="SendLabel" Text="Send to 1 device" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+
+        <TextBox x:Name="TextBox"
+                 AcceptsReturn="True" AcceptsTab="True"
+                 VerticalScrollBarVisibility="Auto"
+                 TextWrapping="Wrap"
+                 AutomationProperties.Name="Text to send"
+                 FontFamily="Consolas" FontSize="{DynamicResource FontSizeMd}" />
+    </DockPanel>
+</Window>

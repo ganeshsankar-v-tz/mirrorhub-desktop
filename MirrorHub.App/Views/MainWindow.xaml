@@ -1,0 +1,1219 @@
+<Window x:Class="MirrorHub.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:MirrorHub.App"
+        xmlns:ctrl="clr-namespace:MirrorHub.App.Controls"
+        xmlns:n="clr-namespace:MirrorHub.App.Notifications"
+        Title="MirrorHub"
+        Icon="pack://application:,,,/MirrorHub;component/Resources/mirrorhub.ico"
+        Height="820" Width="1400"
+        MinHeight="560" MinWidth="880"
+        Background="{DynamicResource SurfaceCanvas}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="OnWindowPreviewKeyDown"
+        SizeChanged="OnWindowSizeChanged">
+    <Window.CommandBindings>
+        <CommandBinding Command="{x:Static app:AppCommands.RefreshDevices}"   Executed="CmdRefreshDevices" />
+        <CommandBinding Command="{x:Static app:AppCommands.OpenSettings}"     Executed="CmdOpenSettings" />
+        <CommandBinding Command="{x:Static app:AppCommands.FilterDevices}"    Executed="CmdFilterDevices" />
+        <CommandBinding Command="{x:Static app:AppCommands.MirrorAllOnline}"  Executed="CmdMirrorAll" />
+        <CommandBinding Command="{x:Static app:AppCommands.StopAll}"          Executed="CmdStopAll" />
+        <CommandBinding Command="{x:Static app:AppCommands.RecordPage}"       Executed="CmdRecordPage"  />
+        <CommandBinding Command="{x:Static app:AppCommands.ConnectWifi}"      Executed="CmdConnectWifi" />
+        <CommandBinding Command="{x:Static app:AppCommands.PairWifi}"         Executed="CmdPairWifi"    />
+        <CommandBinding Command="{x:Static app:AppCommands.ShowWelcome}"      Executed="CmdShowWelcome" />
+        <CommandBinding Command="{x:Static app:AppCommands.BroadcastText}"    Executed="CmdBroadcastText" />
+        <CommandBinding Command="{x:Static app:AppCommands.OpenGallery}"      Executed="CmdOpenGallery" />
+        <CommandBinding Command="{x:Static app:AppCommands.ToggleFullscreen}" Executed="CmdToggleFullscreen" />
+        <CommandBinding Command="{x:Static app:AppCommands.ToggleFocus}"      Executed="CmdToggleFocus" />
+        <CommandBinding Command="{x:Static app:AppCommands.CommandPalette}"  Executed="CmdCommandPalette" />
+    </Window.CommandBindings>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <!-- The rail never collapses. It is the answer to "where am I", and
+                 56px is 4% of the default window. -->
+            <ColumnDefinition x:Name="RailColumn" Width="56" />
+            <ColumnDefinition x:Name="SidebarColumn" Width="280" MinWidth="240" />
+            <ColumnDefinition x:Name="MainColumn" Width="*" MinWidth="480" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= RAIL ================= -->
+        <!--
+            App-scope only. A control lives in the zone whose scope it acts on:
+            the rail is the application, the panel beside it is the fleet, the
+            toolbar is the workspace, and a tile is one device. Settings and the
+            recording gallery used to sit in the device sidebar's footer, which
+            put three different scopes in one stack of buttons.
+        -->
+        <Border x:Name="Rail" Grid.Column="0"
+                Background="{DynamicResource SurfacePanel}"
+                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0">
+                    <Image Source="pack://application:,,,/MirrorHub;component/Resources/mirrorhub.ico"
+                           Width="28" Height="28" Margin="0,4,0,10"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+
+                    <ctrl:RailItem x:Name="RailWorkspace"
+                                   Glyph="{StaticResource IconGrid}"
+                                   Label="Workspace"
+                                   IsSelected="True"
+                                   Click="OnRailWorkspace" />
+
+                    <ctrl:RailItem x:Name="RailRecordings"
+                                   Glyph="{StaticResource IconVideo}"
+                                   Label="Recordings"
+                                   Command="{x:Static app:AppCommands.OpenGallery}"
+                                   Click="OnRailRecordings" />
+                </StackPanel>
+
+                <!-- Utilities sit at the foot, away from the destinations. -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,8">
+
+                    <ctrl:RailItem x:Name="RailSettings"
+                                   Glyph="{StaticResource IconSettings}"
+                                   Label="Settings"
+                                   Command="{x:Static app:AppCommands.OpenSettings}"
+                                   Click="OnRailSettings" />
+
+                    <ctrl:RailItem x:Name="RailHelp"
+                                   Glyph="{StaticResource IconHelp}"
+                                   Label="Help"
+                                   Command="{x:Static app:AppCommands.ShowWelcome}"
+                                   Click="OnRailHelp" />
+                </StackPanel>
+
+                <!-- Spacer so the two groups sit apart. -->
+                <Border />
+            </DockPanel>
+        </Border>
+
+        <!-- ================= SIDEBAR ================= -->
+        <Border x:Name="Sidebar" Grid.Column="1" Background="{DynamicResource SurfacePanel}"
+                BorderBrush="{DynamicResource BorderDefault}" BorderThickness="0,0,1,0">
+            <DockPanel>
+
+                <!-- Fleet header: what is out there, and everything that acts
+                     on the fleet as a whole. -->
+                <Grid DockPanel.Dock="Top" Margin="16,16,12,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Devices" Style="{StaticResource H2}"
+                                   VerticalAlignment="Center" />
+                        <!-- The chip reads "7" beside the word "Devices", so the
+                             count is not a bare number in context. Its accessible
+                             name is the full phrase, since a screen reader gets
+                             no such context. -->
+                        <Border x:Name="DeviceCountChip"
+                                CornerRadius="9" Padding="7,1" Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource SurfaceRaised}"
+                                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                            <TextBlock x:Name="DeviceCountText"
+                                       Text="0"
+                                       FontSize="{DynamicResource FontSizeXs}"
+                                       Foreground="{DynamicResource TextSecondary}" />
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="{StaticResource IconRefresh}" Style="{StaticResource IconButton}"
+                                AutomationProperties.Name="Refresh device list"
+                                Click="OnRefreshClick"
+                                ctrl:Hint.Text="Refresh device list"
+                                ctrl:Hint.Command="{x:Static app:AppCommands.RefreshDevices}">
+                        </Button>
+                        <!-- Fleet-wide actions. These act on every device rather
+                             than on a selection, so they belong to the panel
+                             that owns the fleet — and they are rare enough that
+                             two permanent full-width buttons were charging rent
+                             for something used once a session. -->
+                        <Button x:Name="GroupsBtn"
+                                Content="{StaticResource IconMore}" Style="{StaticResource IconButton}"
+                                AutomationProperties.Name="Fleet actions"
+                                ToolTip="Fleet actions — mirror or stop every device, and saved groups"
+                                Click="OnFleetMenuClick">
+                            <Button.ContextMenu>
+                                <ContextMenu x:Name="FleetMenu">
+                                    <MenuItem x:Name="MirrorAllMenu"
+                                              Header="Mirror all online"
+                                              InputGestureText="Ctrl+Shift+A"
+                                              Click="OnMirrorAllClick" />
+                                    <MenuItem x:Name="StopAllMenu"
+                                              Header="Stop all mirrors"
+                                              InputGestureText="Ctrl+Shift+S"
+                                              Click="OnStopAllClick" />
+                                    <Separator />
+                                    <MenuItem Header="Device groups…"
+                                              Click="OnGroupsClick" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                        <Button x:Name="PairWifiBtn"
+                                Content="{StaticResource IconLink}" Style="{StaticResource IconButton}"
+                                AutomationProperties.Name="Pair a device over Wi-Fi"
+                                Click="OnPairWifiClick"
+                                ctrl:Hint.Text="Pair a new device (Android 11+)"
+                                ctrl:Hint.Command="{x:Static app:AppCommands.PairWifi}">
+                        </Button>
+                        <Button x:Name="ConnectWifiBtn"
+                                Content="{StaticResource IconWifi}" Style="{StaticResource IconButton}"
+                                AutomationProperties.Name="Connect over Wi-Fi"
+                                Click="OnConnectWifiClick"
+                                ctrl:Hint.Text="Connect over Wi-Fi"
+                                ctrl:Hint.Command="{x:Static app:AppCommands.ConnectWifi}">
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Filter. Appears once the list is long enough to need it;
+                     below that it is a box asking to be ignored. -->
+                <Border x:Name="FilterRow" DockPanel.Dock="Top"
+                        Visibility="Collapsed"
+                        Margin="16,0,12,8">
+                    <TextBox x:Name="FilterBox"
+                             Padding="8,5"
+                             TextChanged="OnFilterChanged"
+                             ctrl:Hint.Text="Filter devices"
+                             ctrl:Hint.Command="{x:Static app:AppCommands.FilterDevices}"
+                             AutomationProperties.Name="Filter devices" />
+                </Border>
+
+                <!--
+                    Selection actions.
+
+                    Present only while something is selected. A button that
+                    spends most of its life disabled teaches people to stop
+                    looking at that corner of the window, and this panel had
+                    six of them.
+
+                    Every label states its scope before it runs — "Mirror 3
+                    selected", not "Add Selected" — so the count is in the
+                    thing you press rather than in a confirmation afterwards.
+
+                    Declared after the recording strip so it docks above it.
+                -->
+                <Border x:Name="SelectionBar" DockPanel.Dock="Bottom"
+                        Visibility="Collapsed"
+                        Padding="16,10,16,12"
+                        Background="{DynamicResource SurfaceRaised}"
+                        BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right"
+                                    Style="{StaticResource GhostButton}"
+                                    Padding="8,2" Content="Clear"
+                                    AutomationProperties.Name="Clear selection"
+                                    ToolTip="Deselect every device"
+                                    Click="OnClearSelectionClick" />
+                            <TextBlock x:Name="SelectionCountText"
+                                       Text="1 selected"
+                                       VerticalAlignment="Center"
+                                       FontSize="{DynamicResource FontSizeXs}"
+                                       Foreground="{DynamicResource TextSecondary}" />
+                        </DockPanel>
+
+                        <Button x:Name="MirrorSelectedBtn"
+                                Style="{StaticResource AccentButton}"
+                                HorizontalAlignment="Stretch"
+                                Click="OnStartMirrorClick"
+                                ToolTip="Mirror the devices selected above — hold Ctrl or Shift to pick several">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Text="{StaticResource IconPlay}"
+                                           Style="{StaticResource IconGlyph}"
+                                           Foreground="{DynamicResource ActionPrimaryText}"
+                                           Margin="0,0,8,0" />
+                                <TextBlock x:Name="MirrorSelectedLabel"
+                                           Text="Mirror 1 selected"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Device list (fills the remaining space; must be the last DockPanel child) -->
+                <!-- Empty state. An empty list with a "0" chip tells the user
+                     nothing about what to do next. -->
+                <Grid>
+                    <StackPanel x:Name="FleetEmptyState"
+                                Visibility="Collapsed"
+                                Margin="20,24"
+                                VerticalAlignment="Top">
+                        <TextBlock x:Name="FleetEmptyTitle"
+                                   Text="No devices found"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock x:Name="FleetEmptyBody"
+                                   Margin="0,6,0,0"
+                                   TextWrapping="Wrap"
+                                   FontSize="{DynamicResource FontSizeSm}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   Text="Plug in an Android device with USB debugging enabled, or connect one over Wi-Fi." />
+                        <Button x:Name="FleetEmptyAction"
+                                Margin="0,12,0,0"
+                                HorizontalAlignment="Left"
+                                Content="Refresh"
+                                Click="OnFleetEmptyAction" />
+                    </StackPanel>
+
+                <ListBox x:Name="DeviceList" AutomationProperties.Name="Devices"
+                         SelectionMode="Extended"
+                         MouseDoubleClick="OnDeviceDoubleClick"
+                         SelectionChanged="OnDeviceSelectionChanged">
+                    <ListBox.Resources>
+                        <ContextMenu x:Key="DeviceCtx">
+                            <MenuItem Header="Mirror" Click="OnCtxMirror" />
+                            <MenuItem Header="Video overrides..." Click="OnCtxOverrides" />
+                            <MenuItem Header="Rename..." Click="OnCtxRename" />
+                            <MenuItem Header="Copy serial" Click="OnCtxCopySerial" />
+                            <Separator />
+                            <MenuItem Header="Disconnect (Wi-Fi)" Click="OnCtxDisconnect" />
+                        </ContextMenu>
+                    </ListBox.Resources>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                            <Setter Property="ContextMenu" Value="{StaticResource DeviceCtx}" />
+                            <!-- Without this the row announces the record's
+                                 ToString(): "AndroidDevice { Serial = ..., State
+                                 = Online, ... }". Confirmed against the running
+                                 window's automation tree. -->
+                            <Setter Property="AutomationProperties.Name"
+                                    Value="{Binding Converter={StaticResource DeviceAnnouncement}}" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Shape plus colour. The word is on the line
+                                     below, beside the serial. -->
+                                <ctrl:StatusIndicator
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center"
+                                        ShowWord="False"
+                                        Status="{Binding State, Converter={StaticResource DeviceStateToStatus}}" />
+
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Loaded="OnDeviceLabelLoaded"
+                                               FontWeight="SemiBold" FontSize="{DynamicResource FontSizeMd}"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Serial}"
+                                                   FontSize="{DynamicResource FontSizeXs}"
+                                                   Foreground="{DynamicResource TextTertiary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text=" - "
+                                                   FontSize="{DynamicResource FontSizeXs}"
+                                                   Foreground="{DynamicResource TextTertiary}" />
+                                        <!-- The word. A coloured dot on its own is
+                                             unreadable in greyscale, under forced
+                                             colours, and to a colour-blind user. -->
+                                        <TextBlock Text="{Binding State, Converter={StaticResource DeviceStateToWord}}"
+                                                   FontSize="{DynamicResource FontSizeXs}"
+                                                   Foreground="{DynamicResource TextSecondary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <Border Grid.Column="2" CornerRadius="4"
+                                        Padding="6,2"
+                                        Background="{DynamicResource SurfacePanel}"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Transport}"
+                                               FontSize="{DynamicResource FontSizeXs}"
+                                               Foreground="{DynamicResource TextSecondary}" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= MAIN AREA ================= -->
+        <DockPanel Grid.Column="2" Background="{DynamicResource SurfaceCanvas}"
+                   AllowDrop="True"
+                   DragEnter="OnMainDragEnter"
+                   DragOver="OnMainDragOver"
+                   Drop="OnMainDrop">
+
+
+            <!-- Top toolbar -->
+            <Border x:Name="TopToolbar" DockPanel.Dock="Top" Background="{DynamicResource SurfacePanel}"
+                    BorderBrush="{DynamicResource BorderDefault}" BorderThickness="0,0,0,1"
+                    Padding="20,12">
+                <Grid>
+                    <!--
+                        The controls column is star, and that is the whole fix.
+
+                        It was Auto, and a Grid measures an Auto column with
+                        *infinite* available width. The WrapPanel in it was
+                        therefore never told it had run out of room, so it never
+                        wrapped — and neither did the StackPanel before it. The
+                        controls kept their full desired width and the column
+                        simply extended past the window.
+
+                        That is why folding controls into an overflow menu
+                        narrowed the problem without ending it, and why swapping
+                        the panel for one that "cannot clip" changed the
+                        measurement by nothing at all: the panel was never the
+                        constraint. The column was.
+
+                        The chip is Auto now, which it can afford to be — it is
+                        one short phrase.
+                    -->
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!--
+                        No title here. The toolbar was already over-committed at
+                        the window's own default width: "Mirror grid" rendered as
+                        "Mirror g" before the rail existed, and the rail's 56px
+                        collapsed it entirely. The redesigned stage toolbar has
+                        no title, because the rail already answers "where am I".
+                        The count stays: it is the one piece of information the
+                        title block carried.
+                    -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border CornerRadius="10" Padding="8,2"
+                                Background="{DynamicResource SurfaceRaised}"
+                                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                                VerticalAlignment="Center">
+                            <TextBlock x:Name="ActiveCountText" Text="0 active"
+                                       FontSize="{DynamicResource FontSizeXs}"
+                                       Foreground="{DynamicResource TextSecondary}" />
+                        </Border>
+                    </StackPanel>
+
+                    <!--
+                        The controls wrap rather than clip.
+                    
+                        A horizontal StackPanel does not wrap, and the Grid column
+                        holding it will not shrink below its content, so the controls
+                        kept their width and ran off the edge of the window. Measured
+                        with UI Automation: at 880x560 logical, four controls had
+                        bounding rectangles outside the window, and even at 1400x820
+                        two did.
+                    
+                        Folding controls into an overflow menu narrowed that without
+                        ending it, because any single fixed row has a width at which
+                        it clips. A WrapPanel cannot. It costs a second row at the
+                        smallest sizes, which is the right trade against a control
+                        that cannot be pressed at all.
+                    -->
+                    <WrapPanel Grid.Column="1" HorizontalAlignment="Right"
+                               VerticalAlignment="Center">
+                        <Border Background="{DynamicResource SurfaceRaised}"
+                                BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                                CornerRadius="6" Padding="2" Margin="0,0,10,0"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="ViewGridRadio" AutomationProperties.Name="Grid view"
+                                             IsChecked="True"
+                                             GroupName="ViewMode"
+                                             Style="{StaticResource ViewToggleButton}"
+                                             Checked="OnViewModeChanged">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{StaticResource IconGrid}"
+                                                   Style="{StaticResource IconGlyph}"
+                                                   Margin="0,0,6,0" />
+                                        <TextBlock Text="Grid" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="ViewTabsRadio" AutomationProperties.Name="Tabbed view"
+                                             GroupName="ViewMode"
+                                             Style="{StaticResource ViewToggleButton}"
+                                             Checked="OnViewModeChanged">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{StaticResource IconTabs}"
+                                                   Style="{StaticResource IconGlyph}"
+                                                   Margin="0,0,6,0" />
+                                        <TextBlock Text="Tabs" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- App-wide fullscreen: one press hides every widget around
+                             the mirrors (device sidebar, this toolbar, banners,
+                             status strip) and leaves the grid on its own. -->
+                        <ToggleButton x:Name="FullscreenToggle"
+                                      AutomationProperties.Name="Fullscreen"
+                                      Padding="8,5" Margin="0,0,10,0"
+                                      VerticalAlignment="Center"
+                                      ctrl:Hint.Text="Fullscreen — hide everything except the mirrors"
+                                      ctrl:Hint.Command="{x:Static app:AppCommands.ToggleFullscreen}"
+                                      Click="OnToggleFullscreenClick">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="FullscreenToggleIcon"
+                                           Text="{StaticResource IconFullscreen}"
+                                           Style="{StaticResource IconGlyph}"
+                                           Margin="0,0,6,0" />
+                                <TextBlock x:Name="FullscreenLabel" Text="Fullscreen" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <!-- Grid columns -->
+                        <StackPanel x:Name="ColumnsPickerPanel" Orientation="Horizontal"
+                                    VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="Columns" Style="{StaticResource Small}"
+                                       VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox x:Name="ColumnsBox" AutomationProperties.Name="Grid columns" Width="90"
+                                      SelectionChanged="OnColumnsChanged">
+                                <ComboBoxItem Tag="0">Auto</ComboBoxItem>
+                                <ComboBoxItem Tag="1">1</ComboBoxItem>
+                                <ComboBoxItem Tag="2">2</ComboBoxItem>
+                                <ComboBoxItem Tag="3">3</ComboBoxItem>
+                                <ComboBoxItem Tag="4">4</ComboBoxItem>
+                                <ComboBoxItem Tag="5">5</ComboBoxItem>
+                                <ComboBoxItem Tag="6">6</ComboBoxItem>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <Border Style="{StaticResource ToolbarSeparator}" />
+
+                        <Button x:Name="PresetsBtn" Padding="12,6" Margin="10,0,10,0"
+                                ToolTip="Manage and apply workspace layout presets"
+                                AutomationProperties.Name="Presets"
+                                Click="OnPresetsClick">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{StaticResource IconSave}"
+                                           Style="{StaticResource IconGlyph}"
+                                           Margin="0,0,6,0" />
+                                <TextBlock x:Name="PresetsLabel" Text="Presets" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Border Style="{StaticResource ToolbarSeparator}" />
+
+                        <!-- Group Control / Broadcast toolbar -->
+                        <Border x:Name="SyncGroup" Background="{DynamicResource SurfaceRaised}"
+                                BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                                CornerRadius="6" Padding="4,2" Margin="0,0,10,0"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <ToggleButton x:Name="SyncControlsToggle"
+                                              AutomationProperties.Name="Sync controls"
+                                              ToolTip="When active, key actions on any tile broadcast to ALL active devices"
+                                              Click="OnSyncControlsToggled"
+                                              Padding="8,4" Margin="0,0,4,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{StaticResource IconLightning}"
+                                                   Style="{StaticResource IconGlyph}"
+                                                   Margin="0,0,6,0" />
+                                        <TextBlock x:Name="SyncControlsLabel" Text="Sync Controls" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </ToggleButton>
+                                <Button Content="{StaticResource IconHome}"
+                                        AutomationProperties.Name="Broadcast Home to all devices"
+                                        ToolTip="Broadcast Home key to all devices"
+                                        Style="{StaticResource IconButton}" Click="OnBroadcastHomeClick" />
+                                <Button Content="{StaticResource IconBack}"
+                                        AutomationProperties.Name="Broadcast Back to all devices"
+                                        ToolTip="Broadcast Back key to all devices"
+                                        Style="{StaticResource IconButton}" Click="OnBroadcastBackClick" />
+                                <Button Content="{StaticResource IconRecents}"
+                                        AutomationProperties.Name="Broadcast Recents to all devices"
+                                        ToolTip="Broadcast Recents key to all devices"
+                                        Style="{StaticResource IconButton}" Click="OnBroadcastRecentsClick" />
+                            </StackPanel>
+                        </Border>
+
+                        <!--
+                            Recording. Workspace scope, so it belongs to the
+                            toolbar rather than to the fleet panel it was
+                            parked in.
+
+                            Quiet at rest: an icon, like the navigation
+                            controls beside it. A labelled "Record All
+                            (1 video)" button here would have re-crowded the
+                            toolbar that T15 just made fit.
+
+                            Loud while running: the label returns as "Stop
+                            recording", the elapsed time appears, and pause
+                            appears beside it. A recording in progress is the
+                            one state that has earned permanent width.
+                        -->
+                        <Button x:Name="RecordPageBtn"
+                                AutomationProperties.Name="Record all"
+                                Padding="9,7" Margin="0,0,4,0"
+                                Click="OnRecordPageClick">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem x:Name="RenameLastPageRecordingMenu"
+                                              Header="Rename last combined recording..."
+                                              IsEnabled="False"
+                                              Click="OnRenameLastPageRecording" />
+                                    <MenuItem Header="Open recordings folder"
+                                              Click="OnOpenPageRecordingsFolder" />
+                                    <Separator />
+                                    <MenuItem Header="Recording gallery..."
+                                              Click="OnRecordingsGalleryClick" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="RecordPageIcon"
+                                           Text="{StaticResource IconRecord}"
+                                           Style="{StaticResource IconGlyph}"
+                                           Foreground="{DynamicResource StatusDangerFg}" />
+                                <!-- Hidden at rest; the tooltip and the
+                                     accessible name carry the wording there. -->
+                                <TextBlock x:Name="RecordPageLabel"
+                                           Text="Record all"
+                                           Visibility="Collapsed"
+                                           Margin="8,0,0,0"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="RecordPageTimer"
+                                           Text="00:00"
+                                           Visibility="Collapsed"
+                                           Margin="8,0,0,0"
+                                           VerticalAlignment="Center"
+                                           FontFamily="Consolas"
+                                           Foreground="{DynamicResource StatusDangerFg}" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Pause/resume: only meaningful while a combined
+                             recording runs, so it is absent otherwise. -->
+                        <Button x:Name="PausePageBtn"
+                                AutomationProperties.Name="Pause"
+                                Padding="9,7" Margin="0,0,4,0"
+                                Visibility="Collapsed"
+                                Click="OnPausePageClick">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="PausePageIcon"
+                                           Text="{StaticResource IconPause}"
+                                           Style="{StaticResource IconGlyph}" />
+                                <!-- Named, not drawn: the cluster is already
+                                     two controls wide while recording. -->
+                                <TextBlock x:Name="PausePageLabel"
+                                           Text="Pause"
+                                           Visibility="Collapsed" />
+                            </StackPanel>
+                        </Button>
+
+                        <!--
+                            Narration.
+
+                            A recording of a screen with nobody explaining it is
+                            a different artefact from one with a voice over the
+                            top, and until now MirrorHub only made the first:
+                            the combined recorder wrote its MP4 with the audio
+                            track deliberately left empty.
+
+                            It is armed rather than pressed - the audio track
+                            has to exist from the first frame, so turning it on
+                            applies to the next recording. While one is running
+                            the same button mutes and unmutes the microphone,
+                            which keeps the track in step with the picture
+                            instead of splicing it.
+                        -->
+                        <Button x:Name="VoicePageBtn"
+                                AutomationProperties.Name="Record my voice with the video"
+                                Padding="9,7" Margin="0,0,10,0"
+                                Click="OnVoiceClick"
+                                ToolTip="Record my voice with the video">
+                            <TextBlock x:Name="VoicePageIcon"
+                                       Text="{StaticResource IconMicOff}"
+                                       Style="{StaticResource IconGlyph}"
+                                       Foreground="{DynamicResource TextTertiary}" />
+                        </Button>
+
+                        <Button x:Name="BroadcastBtn" Padding="14,7" Margin="0,0,10,0"
+                                AutomationProperties.Name="Broadcast"
+                                Click="OnBroadcastClick"
+                                ctrl:Hint.Text="Send text to every mirrored device"
+                                ctrl:Hint.Command="{x:Static app:AppCommands.BroadcastText}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{StaticResource IconMessage}"
+                                           Style="{StaticResource IconGlyph}"
+                                           Margin="0,0,6,0" />
+                                <TextBlock x:Name="BroadcastLabel" Text="Broadcast" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <!--
+                            Toolbar overflow, for the compact layout.
+
+                            At 880px - the window's own declared minimum - this
+                            toolbar used to be cut off mid-"Presets", and
+                            everything to its right was unreachable. Not
+                            cramped: impossible to press, at a size the
+                            application says it supports.
+
+                            Only controls with another route fold in here:
+                            the device keys are on the phone itself and on
+                            Ctrl+Alt, and Presets and Broadcast are both in the
+                            command palette.
+                        -->
+                        <Button x:Name="ToolbarOverflowBtn"
+                                Content="{StaticResource IconMore}"
+                                Style="{StaticResource IconButton}"
+                                Visibility="Collapsed"
+                                AutomationProperties.Name="More workspace actions"
+                                ToolTip="More workspace actions"
+                                Click="OnToolbarOverflowClick">
+                            <Button.ContextMenu>
+                                <ContextMenu x:Name="ToolbarOverflowMenu">
+                                    <MenuItem Header="Presets…" Click="OnPresetsClick" />
+                                    <MenuItem Header="Broadcast…" Click="OnBroadcastClick" />
+                                    <Separator />
+                                    <MenuItem Header="Home to all devices" Click="OnBroadcastHomeClick" />
+                                    <MenuItem Header="Back to all devices" Click="OnBroadcastBackClick" />
+                                    <MenuItem Header="Recent apps on all devices" Click="OnBroadcastRecentsClick" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+
+                        <!-- "Add Selected" used to sit here. It acts on the
+                             sidebar's selection, so it now lives beside that
+                             selection, where the count it operates on is
+                             visible. Its absence is also what stops this
+                             toolbar overflowing at 1400px. -->
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+            <!-- Status strip -->
+            <Border x:Name="StatusStrip" DockPanel.Dock="Bottom" Background="{DynamicResource SurfacePanel}"
+                    BorderBrush="{DynamicResource BorderDefault}" BorderThickness="0,1,0,0"
+                    Padding="20,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="StatusText"
+                                   Text="Ready"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontSize="{DynamicResource FontSizeSm}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+
+                        <!-- Appears when a message refers to a file that was just
+                             written. Screenshots and finished recordings used to
+                             pop an Explorer window each, which with four devices
+                             meant four windows stealing focus. -->
+                        <Button x:Name="RevealFileBtn"
+                                Visibility="Collapsed"
+                                Margin="10,0,0,0" Padding="8,1"
+                                FontSize="{DynamicResource FontSizeXs}"
+                                VerticalAlignment="Center"
+                                Click="OnRevealFileClick"
+                                AutomationProperties.Name="Show the saved file in Explorer"
+                                Content="Show in folder" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <!-- Problems that scrolled past. The status line is
+                             overwritten by the next routine message, so without
+                             this an install failure or a failed retry vanished
+                             before anyone could read it. -->
+                        <Border x:Name="IssueChip" Visibility="Collapsed"
+                                CornerRadius="10" Padding="8,2" Margin="8,0,0,0"
+                                Background="{DynamicResource StatusWarningSurface}"
+                                BorderBrush="{DynamicResource StatusWarningBorder}" BorderThickness="1"
+                                Cursor="Hand"
+                                ToolTip="Show recent warnings and errors"
+                                MouseLeftButtonUp="OnIssueChipClick">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{StaticResource IconWarning}"
+                                           Style="{StaticResource IconGlyph}"
+                                           FontSize="{DynamicResource FontSizeXs}"
+                                           Foreground="{DynamicResource StatusWarningFg}"
+                                           Margin="0,0,6,0" />
+                                <TextBlock x:Name="IssueChipText"
+                                           Text="1 issue"
+                                           FontSize="{DynamicResource FontSizeXs}"
+                                           Foreground="{DynamicResource StatusWarningFg}"
+                                           FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Mirroring count. Now a control rather than a label:
+                             it is the obvious place to ask "stop that one", and
+                             in fullscreen it is the only place left. -->
+                        <Border x:Name="MirrorChip" Visibility="Collapsed"
+                                CornerRadius="10" Padding="8,2" Margin="8,0,0,0"
+                                Background="{DynamicResource SurfaceRaised}"
+                                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                                Cursor="Hand"
+                                ToolTip="Show what is mirroring, and stop it"
+                                MouseLeftButtonUp="OnMirrorChipClick">
+                            <StackPanel Orientation="Horizontal">
+                                <ctrl:StatusIndicator ShowWord="False"
+                                                      Status="Mirroring"
+                                                      Margin="0,0,6,0"
+                                                      RenderTransformOrigin="0.5,0.5">
+                                    <ctrl:StatusIndicator.RenderTransform>
+                                        <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
+                                    </ctrl:StatusIndicator.RenderTransform>
+                                </ctrl:StatusIndicator>
+                                <TextBlock x:Name="MirrorChipText"
+                                           Text="0 mirroring"
+                                           FontSize="{DynamicResource FontSizeXs}"
+                                           Foreground="{DynamicResource TextSecondary}" />
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+
+                    <!-- What is mirroring, and how to stop it. A popover rather
+                         than a dialog for the same reason the issue list is one:
+                         reading it must not interrupt the mirrors behind it. -->
+                    <Popup x:Name="MirrorPopup"
+                           PlacementTarget="{Binding ElementName=MirrorChip}"
+                           Placement="Top"
+                           StaysOpen="False"
+                           AllowsTransparency="True"
+                           PopupAnimation="Fade"
+                           HorizontalOffset="-180">
+                        <Border Background="{DynamicResource SurfaceOverlay}"
+                                BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                                CornerRadius="8" Padding="14,12"
+                                MinWidth="300" MaxWidth="420" Margin="8">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="18" ShadowDepth="0"
+                                                  Opacity="0.5" Color="Black" />
+                            </Border.Effect>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top"
+                                           Text="Mirroring"
+                                           Style="{StaticResource H2}"
+                                           FontSize="{DynamicResource FontSizeMd}"
+                                           Margin="0,0,0,10" />
+
+                                <Button DockPanel.Dock="Bottom"
+                                        x:Name="StopAllFromChip"
+                                        AutomationProperties.Name="Stop all mirrors"
+                                        Margin="0,10,0,0"
+                                        HorizontalAlignment="Stretch"
+                                        Click="OnStopAllFromChip" />
+
+                                <ItemsControl x:Name="MirroringList" MaxHeight="260">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <ItemsPresenter />
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Subtitle}"
+                                                               FontSize="{DynamicResource FontSizeXs}"
+                                                               Foreground="{DynamicResource TextTertiary}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1"
+                                                        Content="Stop"
+                                                        Padding="10,3"
+                                                        FontSize="{DynamicResource FontSizeXs}"
+                                                        Tag="{Binding Serial}"
+                                                        Click="OnStopOneFromChip" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
+                        </Border>
+                    </Popup>
+
+                    <!-- Recent issues, opened from the chip. Deliberately a
+                         popup rather than a dialog: reading it must not
+                         interrupt whatever is mirroring behind it. -->
+                    <Popup x:Name="IssuePopup"
+                           PlacementTarget="{Binding ElementName=IssueChip}"
+                           Placement="Top"
+                           StaysOpen="False"
+                           AllowsTransparency="True"
+                           PopupAnimation="Fade"
+                           HorizontalOffset="-260">
+                        <Border Background="{DynamicResource SurfaceRaised}"
+                                BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                                CornerRadius="8" Padding="14,12"
+                                MaxWidth="460" Margin="8">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="18" ShadowDepth="0"
+                                                  Opacity="0.5" Color="Black" />
+                            </Border.Effect>
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                                    <TextBlock Text="Recent issues" Style="{StaticResource H2}"
+                                               FontSize="{DynamicResource FontSizeMd}" VerticalAlignment="Center" />
+                                    <Button Content="Clear"
+                                            HorizontalAlignment="Right"
+                                            Padding="10,3" FontSize="{DynamicResource FontSizeXs}"
+                                            Click="OnClearIssuesClick" />
+                                </Grid>
+                                <ItemsControl x:Name="IssueList" MaxHeight="260">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <ItemsPresenter />
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Time}"
+                                                           FontFamily="Consolas" FontSize="{DynamicResource FontSizeXs}"
+                                                           Foreground="{DynamicResource TextSecondary}"
+                                                           VerticalAlignment="Top"
+                                                           Margin="0,0,10,0" />
+                                                <!-- Colour chosen here rather than stored on the
+                                                     entry, so issues recorded before a theme
+                                                     switch stay readable after it. -->
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding Message}"
+                                                           FontSize="{DynamicResource FontSizeSm}"
+                                                           TextWrapping="Wrap">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                            <Setter Property="Foreground" Value="{DynamicResource StatusWarningFg}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Level}" Value="Error">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource StatusDangerFg}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </Border>
+
+            <!-- Empty state overlay -->
+            <Grid x:Name="StageArea">
+                <StackPanel x:Name="EmptyState"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                            MaxWidth="440">
+                    <Border Width="72" Height="72" CornerRadius="16"
+                            Background="{DynamicResource SurfaceRaised}"
+                            BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                            HorizontalAlignment="Center">
+                        <TextBlock Text="{StaticResource IconPhone}"
+                                   Style="{StaticResource IconGlyph}"
+                                   FontSize="34"
+                                   Foreground="{DynamicResource TextAccent}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="Start mirroring"
+                               Style="{StaticResource H1}" FontSize="20"
+                               HorizontalAlignment="Center" Margin="0,20,0,6" />
+                    <TextBlock TextWrapping="Wrap" TextAlignment="Center"
+                               Foreground="{DynamicResource TextSecondary}">
+                        Plug in one or more Android devices with USB debugging enabled,
+                        or connect over Wi-Fi. Then pick a device on the left and press
+                        <Run Foreground="{DynamicResource TextAccent}" FontWeight="SemiBold">Mirror</Run>,
+                        or choose <Run Foreground="{DynamicResource TextAccent}" FontWeight="SemiBold">Mirror all online</Run>
+                        from the fleet menu.
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                        <Button Style="{StaticResource AccentButton}" Content="Pair over Wi-Fi"
+                                Command="{x:Static app:AppCommands.PairWifi}" Margin="0,0,8,0" />
+                        <Button Content="Connect by IP" Command="{x:Static app:AppCommands.ConnectWifi}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <ScrollViewer x:Name="MirrorScroll"
+                              VerticalScrollBarVisibility="Auto"
+                              Background="Transparent"
+                              Visibility="Collapsed">
+                    <ItemsControl x:Name="MirrorGrid" Margin="12">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="0" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <TabControl x:Name="MirrorTabs"
+                            Background="Transparent" BorderThickness="0"
+                            Padding="6"
+                            Visibility="Collapsed" />
+
+                <!--
+                    Focus mode: one device gets the stage, the rest keep their
+                    place along the foot of it.
+
+                    Distinct from fullscreen, and composing with it. Fullscreen
+                    hides every piece of chrome and is for watching one device;
+                    focus mode keeps the rail, the fleet panel and the toolbar,
+                    and is for working on one device while the others stay
+                    where you can see and reach them. Leaving fullscreen from
+                    here returns here, not to the grid - see StageLayout.
+                -->
+                <Grid x:Name="FocusLayout" Visibility="Collapsed" Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Border x:Name="FocusStage" />
+
+                    <!-- The filmstrip. Horizontal, scrolls rather than shrinks:
+                         tiles that get smaller as the fleet grows end up as
+                         thumbnails of nothing. -->
+                    <ScrollViewer Grid.Row="1"
+                                  x:Name="FilmstripScroll"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Disabled"
+                                  Margin="0,10,0,0"
+                                  Background="Transparent">
+                        <ItemsControl x:Name="Filmstrip">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- Dedicated fullscreen host: holds a single tile that fills the area -->
+                <Border x:Name="FullscreenHost"
+                        Background="{DynamicResource InvariantVideoBackdrop}"
+                        Visibility="Collapsed" />
+
+                <!-- Toasts.
+                     In an overlay window for the same reason the fullscreen bar
+                     is: they are drawn over the mirror grid, and a mirror is an
+                     embedded scrcpy window that covers anything WPF puts on top
+                     of it. In fullscreen the status rail is hidden too, so a
+                     toast is the only receipt a recording gets. -->
+                <ctrl:OverlayPopup x:Name="ToastOverlay"
+                                   PlacementTarget="{Binding ElementName=StageArea}"
+                                   Anchor="BottomRight"
+                                   AnchorMargin="-8">
+                    <!-- Padding, not a margin: a popup window is sized to its
+                         child's own extent, so a margin around it falls outside
+                         and is clipped. -->
+                    <Border Padding="24">
+                        <n:ToastHost x:Name="Toasts" />
+                    </Border>
+                </ctrl:OverlayPopup>
+
+                <!-- Floating controls for fullscreen. The sidebar and toolbar are
+                     hidden by then, and they are where Record All, Pause and the
+                     way out live — so without this a user recording in fullscreen
+                     had no reachable stop button at all. Bottom-right keeps it
+                     clear of the tile headers and the centred tile toolbars.
+
+                     Declared after the toasts so it wins the same corner, and
+                     hosted in an OverlayPopup because being *drawn* in that
+                     corner was never the problem: as an ordinary child of this
+                     Grid the bar sat underneath the embedded scrcpy windows,
+                     which is to say it could not be seen or pressed at all. -->
+                <ctrl:OverlayPopup x:Name="FullscreenOverlay"
+                                   PlacementTarget="{Binding ElementName=StageArea}"
+                                   Anchor="BottomRight"
+                                   AnchorMargin="-4">
+                    <!-- 24px of slack for the bar's shadow, as padding so the
+                         popup window is sized to include it; AnchorMargin
+                         cancels all but the 20px the bar stands off by. -->
+                    <Border Padding="24">
+                        <Border x:Name="FullscreenBar"
+                                Background="{DynamicResource InvariantOverlayBar}"
+                                BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                                CornerRadius="22" Padding="8,5">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="18" ShadowDepth="0"
+                                                  Opacity="0.5" Color="Black" />
+                            </Border.Effect>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="FsRecordBtn"
+                                        Style="{StaticResource IconButton}"
+                                        Click="OnRecordPageClick"
+                                        AutomationProperties.Name="Record all devices to one video"
+                                        ToolTip="Record every mirrored device into one video (Ctrl+Shift+R)">
+                                    <TextBlock x:Name="FsRecordIcon"
+                                               Text="{StaticResource IconRecord}"
+                                               Style="{StaticResource IconGlyph}"
+                                               Foreground="{DynamicResource InvariantRecordPulse}" />
+                                </Button>
+                                <Button x:Name="FsPauseBtn"
+                                        Style="{StaticResource IconButton}"
+                                        Visibility="Collapsed"
+                                        Click="OnPausePageClick"
+                                        AutomationProperties.Name="Pause the combined recording"
+                                        ToolTip="Pause the combined recording">
+                                    <TextBlock x:Name="FsPauseIcon"
+                                               Text="{StaticResource IconPause}"
+                                               Style="{StaticResource IconGlyph}"
+                                               Foreground="{DynamicResource InvariantTextPrimary}" />
+                                </Button>
+
+                                <!-- Narration. Next to record rather than in the
+                                     overflow: whether your voice is being taken
+                                     is not something to have to go and check. -->
+                                <Button x:Name="FsVoiceBtn"
+                                        Style="{StaticResource IconButton}"
+                                        Click="OnVoiceClick"
+                                        AutomationProperties.Name="Record my voice with the video"
+                                        ToolTip="Record my voice with the video">
+                                    <TextBlock x:Name="FsVoiceIcon"
+                                               Text="{StaticResource IconMicOff}"
+                                               Style="{StaticResource IconGlyph}"
+                                               Foreground="{DynamicResource InvariantTextSecondary}" />
+                                </Button>
+
+                                <TextBlock x:Name="FsRecordTimer"
+                                           Text="00:00"
+                                           Visibility="Collapsed"
+                                           FontFamily="Consolas" FontWeight="SemiBold"
+                                           VerticalAlignment="Center"
+                                           Margin="4,0,8,0"
+                                           Foreground="{DynamicResource InvariantRecordPulse}" />
+
+                                <Border Style="{StaticResource ToolbarSeparator}" />
+
+                                <Button x:Name="ExitFullscreenOverlay"
+                                        AutomationProperties.Name="Exit fullscreen"
+                                        Style="{StaticResource FloatingPillButton}"
+                                        Margin="6,0,0,0"
+                                        Click="OnExitFullscreenOverlayClick"
+                                        ToolTip="Leave fullscreen and bring the sidebar and toolbars back">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{StaticResource IconExitFullscreen}"
+                                                   Style="{StaticResource IconGlyph}"
+                                                   Margin="0,0,8,0" />
+                                        <TextBlock Text="Exit Fullscreen" VerticalAlignment="Center" />
+                                        <Border Style="{StaticResource Kbd}" Margin="10,0,0,0">
+                                            <TextBlock Text="Esc" Style="{StaticResource KbdText}" />
+                                        </Border>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Border>
+                </ctrl:OverlayPopup>
+            </Grid>
+        </DockPanel>
+
+                <!--
+            The command palette.
+
+            Ctrl+K, which was Connect over Wi-Fi. Taking a gesture
+            someone has learned is a small theft, so the palette says
+            where the old one went - once, at the top, until it is
+            used. See GestureMigrations.
+        -->
+        <Border x:Name="PaletteOverlay"
+                Grid.Column="0" Grid.ColumnSpan="3"
+                Visibility="Collapsed"
+                Background="{DynamicResource InvariantOverlayScrim}"
+                KeyDown="OnPaletteKeyDown"
+                MouseLeftButtonDown="OnPaletteBackdropClick">
+            <Border Width="560"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top" Margin="0,120,0,0"
+                    Background="{DynamicResource SurfaceOverlay}"
+                    BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                    CornerRadius="10"
+                    MouseLeftButtonDown="OnPaletteCardClick">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="28" ShadowDepth="6"
+                                      Opacity="0.5" Color="Black" />
+                </Border.Effect>
+                <DockPanel>
+                    <TextBox x:Name="PaletteQuery"
+                             DockPanel.Dock="Top"
+                             Margin="12,12,12,8"
+                             Padding="10,8"
+                             FontSize="{DynamicResource FontSizeMd}"
+                             AutomationProperties.Name="Run a command by name"
+                             ctrl:Hint.Text="Type a command"
+                             TextChanged="OnPaletteQueryChanged" />
+
+                    <!-- The migration note. Not an error, not a toast:
+                         a quiet line answering the question the user is
+                         about to ask, in the place they are looking. -->
+                    <Border x:Name="PaletteMigrationNote"
+                            DockPanel.Dock="Top"
+                            Visibility="Collapsed"
+                            Margin="12,0,12,8" Padding="10,6"
+                            CornerRadius="6"
+                            Background="{DynamicResource StatusInfoSurface}"
+                            BorderBrush="{DynamicResource StatusInfoBorder}" BorderThickness="1">
+                        <TextBlock x:Name="PaletteMigrationText"
+                                   TextWrapping="Wrap"
+                                   FontSize="{DynamicResource FontSizeXs}"
+                                   Foreground="{DynamicResource StatusInfoFg}" />
+                    </Border>
+
+                    <ListBox x:Name="PaletteList"
+                             MaxHeight="360"
+                             Margin="6,0,6,8"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             AutomationProperties.Name="Matching commands"
+                             MouseDoubleClick="OnPaletteRun">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="6,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Title}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding Scope}"
+                                               Margin="12,0,0,0"
+                                               VerticalAlignment="Center"
+                                               FontSize="{DynamicResource FontSizeXs}"
+                                               Foreground="{DynamicResource TextTertiary}" />
+                                    <Border Grid.Column="2" Style="{StaticResource Kbd}"
+                                            Margin="10,0,0,0">
+                                        <TextBlock Text="{Binding Gesture}"
+                                                   Style="{StaticResource KbdText}" />
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>

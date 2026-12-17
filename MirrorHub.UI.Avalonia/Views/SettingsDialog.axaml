@@ -1,0 +1,107 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MirrorHub.UI.Avalonia.ViewModels"
+        x:Class="MirrorHub.UI.Avalonia.Views.SettingsDialog"
+        x:DataType="vm:SettingsViewModel"
+        Title="Settings"
+        Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{DynamicResource SurfacePanel}">
+
+    <StackPanel Margin="20" Spacing="14">
+        <TextBlock Text="Settings" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+
+
+        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" Padding="14">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Video" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+
+                <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto" >
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Max resolution"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="0" Grid.Column="1" Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Resolutions}" SelectedItem="{Binding MaxSize}" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Bitrate"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding BitRates}" SelectedItem="{Binding BitRate}" />
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Codec"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Codecs}" SelectedItem="{Binding Codec}" />
+                </Grid>
+
+                <TextBlock Text="An empty resolution mirrors at the device's own size."
+                           Foreground="{DynamicResource TextTertiary}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" Padding="14">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Mirroring" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                <CheckBox Content="Forward device audio" IsChecked="{Binding AudioEnabled}"
+                          IsEnabled="{x:Static vm:SettingsViewModel.AudioSupported}" />
+                <TextBlock Text="{x:Static vm:SettingsViewModel.AudioNotice}"
+                           Foreground="{DynamicResource TextTertiary}" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,4"
+                           IsVisible="{x:Static vm:SettingsViewModel.ShowAudioNotice}" />
+                <CheckBox Content="Keep the device awake while mirroring" IsChecked="{Binding StayAwake}" />
+                <CheckBox Content="Blank the device screen while mirroring" IsChecked="{Binding TurnScreenOff}" />
+                <CheckBox Content="Share the clipboard with the device" IsChecked="{Binding ClipboardSync}" />
+            </StackPanel>
+        </Border>
+
+        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" Padding="14">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Appearance" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                <Grid ColumnDefinitions="140,*">
+                    <TextBlock Grid.Column="0" Text="Theme"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                    <!-- Applied on selection, not on Save: a colour scheme is
+                         the one setting you can only judge by looking at it.
+                         Still only persisted on Save, so trying three and
+                         closing changes nothing. -->
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Themes}"
+                              SelectedItem="{Binding Theme}"
+                              DisplayMemberBinding="{Binding Name}"
+                              AutomationProperties.Name="Theme" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" Padding="14">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Keyboard" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+
+                <!-- Derived from the bindings, so the list cannot advertise a
+                     key that does something else. -->
+                <ItemsControl ItemsSource="{Binding Shortcuts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ShortcutRow">
+                            <Grid ColumnDefinitions="110,*" Margin="0,0,0,4">
+                                <TextBlock Grid.Column="0" Text="{Binding Gesture}"
+                                           Foreground="{DynamicResource TextPrimary}" FontSize="12"
+                                           FontFamily="Consolas,Menlo,monospace" />
+                                <TextBlock Grid.Column="1" Text="{Binding Description}"
+                                           Foreground="{DynamicResource TextSecondary}" FontSize="12" TextWrapping="Wrap" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="{x:Static vm:SettingsViewModel.RestartNotice}"
+                   Foreground="{DynamicResource TextTertiary}" FontSize="11" TextWrapping="Wrap" />
+
+        <TextBlock Text="Saved." Foreground="{DynamicResource StatusSuccessFg}" IsVisible="{Binding Saved}" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Close" Click="OnClose" IsCancel="True" />
+            <Button Classes="primary" Content="Save" Command="{Binding SaveCommand}" IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

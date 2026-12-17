@@ -1,0 +1,89 @@
+<Window x:Class="MirrorHub.App.Views.ConnectWifiDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Connect over Wi-Fi"
+        SizeToContent="Height"
+        Width="440" MinHeight="260" MaxHeight="640"
+        Background="{DynamicResource SurfaceCanvas}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        WindowStyle="ToolWindow">
+    <Border Padding="24">
+        <StackPanel>
+            <TextBlock Text="Connect over Wi-Fi" Style="{StaticResource H1}" FontSize="18" />
+            <TextBlock Text="Enter the device IP address and port (default 5555)."
+                       Style="{StaticResource Small}" Margin="0,4,0,16" />
+
+            <!--
+                Recent connections.
+
+                adb remembers the pairing, but nothing remembered the address,
+                so reconnecting to an already-paired device meant looking its
+                IP up on the phone again and typing it back in. The one fact
+                the application was best placed to know was the one it made the
+                user go and find.
+            -->
+            <StackPanel x:Name="RecentsSection" Visibility="Collapsed" Margin="0,0,0,18">
+                <TextBlock Text="Recent" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <ItemsControl x:Name="RecentsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button HorizontalContentAlignment="Left"
+                                        Padding="10,7"
+                                        Tag="{Binding HostPort}"
+                                        AutomationProperties.Name="{Binding Announcement}"
+                                        Click="OnUseRecent">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Label}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Age}"
+                                                   Margin="10,0,0,0"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="{DynamicResource FontSizeXs}"
+                                                   Foreground="{DynamicResource TextTertiary}" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Column="1"
+                                        Style="{StaticResource IconButton}"
+                                        Content="{StaticResource IconClose}"
+                                        Margin="4,0,0,0"
+                                        Tag="{Binding HostPort}"
+                                        AutomationProperties.Name="{Binding ForgetAnnouncement}"
+                                        Click="OnForgetRecent" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <TextBlock x:Name="ManualHeading" Text="Device IP:Port" FontWeight="SemiBold" Margin="0,0,0,6" />
+            <TextBox x:Name="HostBox"
+                     LostFocus="OnHostLostFocus"
+                     TextChanged="OnHostChanged"
+                     AutomationProperties.Name="Device IP address and port" />
+            <TextBlock Style="{StaticResource FieldHelper}"
+                       Text="For example 192.168.1.20:5555. Port 5555 is used if you leave it out." />
+            <TextBlock x:Name="HostError" Style="{StaticResource FieldError}" />
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Margin="0,20,0,0">
+                <Button Content="Cancel" Padding="18,7" Margin="0,0,10,0"
+                        Click="OnCancel" />
+                <Button Content="Connect"
+                        Style="{StaticResource AccentButton}"
+                        Padding="20,7"
+                        IsDefault="True" Click="OnConnect" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

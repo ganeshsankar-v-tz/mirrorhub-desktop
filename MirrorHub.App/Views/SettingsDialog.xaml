@@ -1,0 +1,247 @@
+<Window x:Class="MirrorHub.App.Views.SettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MirrorHub Settings"
+        Height="640" Width="580"
+        MinHeight="420" MinWidth="480"
+        Background="{DynamicResource SurfaceCanvas}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        WindowStyle="ToolWindow"
+        Icon="pack://application:,,,/MirrorHub;component/Resources/mirrorhub.ico">
+    <DockPanel Margin="24">
+
+        <TextBlock DockPanel.Dock="Top" Text="Settings"
+                   Style="{StaticResource H1}" FontSize="20" />
+        <Border DockPanel.Dock="Top" Height="12" />
+
+        <!-- Buttons -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
+                    HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="Reset defaults" Padding="14,7" Margin="0,0,8,0"
+                    Click="OnReset" />
+            <Button Content="Cancel" Padding="16,7" Margin="0,0,8,0"
+                    Click="OnCancel" />
+            <Button Content="Save"
+                    Style="{StaticResource AccentButton}"
+                    Padding="20,7" IsDefault="True"
+                    Click="OnSave" />
+        </StackPanel>
+
+        <!-- Location hint -->
+        <TextBlock DockPanel.Dock="Bottom" x:Name="LocationHint"
+                   Style="{StaticResource Small}" Margin="0,16,0,0"
+                   TextWrapping="Wrap" />
+
+        <ListBox x:Name="SectionNav" DockPanel.Dock="Left"
+                 Width="150" Margin="0,0,20,0"
+                 Background="Transparent" BorderThickness="0"
+                 AutomationProperties.Name="Settings sections"
+                 SelectionChanged="OnSectionSelected">
+            <ListBoxItem Content="Video" />
+            <ListBoxItem Content="Audio" />
+            <ListBoxItem Content="Mirroring" />
+            <ListBoxItem Content="Recording" />
+            <ListBoxItem Content="Interface" />
+            <ListBoxItem Content="Help" />
+            <ListBoxItem Content="Keyboard shortcuts" />
+        </ListBox>
+
+        <!-- Fields (scrollable) -->
+        <ScrollViewer x:Name="FieldScroll" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Padding="0,0,4,0">
+        <StackPanel>
+
+            <TextBlock x:Name="SecVideo" Text="Video" Style="{StaticResource H2}" Margin="0,0,0,10" />
+            <!-- When this section takes effect. Several of these are
+                 baked into the scrcpy command line at start, and
+                 nothing used to say so: changing one mid-session
+                 appeared to do nothing at all. -->
+            <TextBlock Text="Applied when a mirror starts. Running mirrors keep their current settings until restarted."
+                       Style="{StaticResource Small}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextTertiary}"
+                       Margin="0,-6,0,10" />
+
+
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Max size (px)" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" x:Name="MaxSizeBox" AutomationProperties.Name="Max size in pixels" />
+            </Grid>
+            <TextBlock Text="Longer side of the video. Empty = device native." Style="{StaticResource Small}" Margin="150,0,0,12" />
+
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Bit rate" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" x:Name="BitRateBox" AutomationProperties.Name="Bit rate" />
+            </Grid>
+            <TextBlock Text='e.g. "8M", "4M", "12M". Lower = smaller latency &amp; file size.' Style="{StaticResource Small}" Margin="150,0,0,12" />
+
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Video codec" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" x:Name="CodecBox" AutomationProperties.Name="Video codec">
+                    <ComboBoxItem>h264</ComboBoxItem>
+                    <ComboBoxItem>h265</ComboBoxItem>
+                    <ComboBoxItem>av1</ComboBoxItem>
+                </ComboBox>
+            </Grid>
+            <TextBlock Text="h265 = better quality per bit. av1 needs Android 14+." Style="{StaticResource Small}" Margin="150,0,0,20" />
+
+            <TextBlock x:Name="SecAudio" Text="Audio" Style="{StaticResource H2}" Margin="0,0,0,10" />
+            <!-- When this section takes effect. Several of these are
+                 baked into the scrcpy command line at start, and
+                 nothing used to say so: changing one mid-session
+                 appeared to do nothing at all. -->
+            <TextBlock Text="Applied when a mirror starts."
+                       Style="{StaticResource Small}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextTertiary}"
+                       Margin="0,-6,0,10" />
+            <CheckBox x:Name="AudioEnabledBox"
+                      Content="Forward device audio (Android 11+)"
+                      Foreground="{DynamicResource TextPrimary}"
+                      Margin="0,0,0,20" />
+
+            <TextBlock x:Name="SecMirroring" Text="Mirroring" Style="{StaticResource H2}" Margin="0,0,0,10" />
+            <!-- When this section takes effect. Several of these are
+                 baked into the scrcpy command line at start, and
+                 nothing used to say so: changing one mid-session
+                 appeared to do nothing at all. -->
+            <TextBlock Text="Applied when a mirror starts."
+                       Style="{StaticResource Small}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextTertiary}"
+                       Margin="0,-6,0,10" />
+            <CheckBox x:Name="ClipboardSyncBox"
+                      Content="Sync clipboard between PC and phone (both directions)"
+                      Margin="0,0,0,8" />
+            <CheckBox x:Name="StayAwakeBox"
+                      Content="Keep phone awake while mirroring"
+                      Margin="0,0,0,8" />
+            <CheckBox x:Name="TurnScreenOffBox"
+                      Content="Turn phone screen off while mirroring (privacy)"
+                      Margin="0,0,0,20" />
+
+            <TextBlock x:Name="SecRecording" Text="Recording" Style="{StaticResource H2}" Margin="0,0,0,10" />
+            <!-- When this section takes effect. Several of these are
+                 baked into the scrcpy command line at start, and
+                 nothing used to say so: changing one mid-session
+                 appeared to do nothing at all. -->
+            <TextBlock Text="Applied when a recording starts."
+                       Style="{StaticResource Small}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextTertiary}"
+                       Margin="0,-6,0,10" />
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Output folder" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" x:Name="OutputFolderBox" AutomationProperties.Name="Recording output folder" />
+                <Button Grid.Column="2" Content="Browse..." Padding="12,4" Margin="8,0,0,0"
+                        Click="OnBrowseOutput" />
+            </Grid>
+            <TextBlock Text="Empty = %USERPROFILE%\Videos\MirrorHub" Style="{StaticResource Small}" Margin="150,0,0,8" />
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="150,0,0,8">
+                Recordings use the Video settings above. Recording runs a second
+                scrcpy session on the device alongside the live mirror, so the phone
+                encodes two streams at once — lower the bit rate if a device struggles.
+            </TextBlock>
+
+            <TextBlock x:Name="SecInterface" Text="Interface" Style="{StaticResource H2}" Margin="0,24,0,10" />
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Text size" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" x:Name="TextScaleBox" AutomationProperties.Name="Interface text size"
+                          SelectionChanged="OnTextScaleChanged">
+                    <ComboBoxItem Tag="1.0">Normal</ComboBoxItem>
+                    <ComboBoxItem Tag="1.15">Large</ComboBoxItem>
+                    <ComboBoxItem Tag="1.3">Larger</ComboBoxItem>
+                </ComboBox>
+            </Grid>
+            <Grid Margin="0,8,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Theme" VerticalAlignment="Center" />
+            </Grid>
+            <!--
+                Theme preview cards.
+
+                The dropdown read "Nordic Slate (Developer Dark)", which tells
+                you nothing about what you are about to do to your screen, so
+                choosing meant applying all four and comparing from memory.
+                Each card paints a miniature of the real layout from its own
+                palette, while the window is still wearing the current one.
+            -->
+            <ItemsControl x:Name="ThemeCards" Margin="0,4,0,10">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+
+            <TextBlock Text="Applies immediately. Affects MirrorHub's own labels, not the mirrored device screens."
+                       Style="{StaticResource Small}" TextWrapping="Wrap" Margin="150,0,0,20" />
+
+                <TextBlock x:Name="VersionText"
+                           Style="{StaticResource Small}"
+                           VerticalAlignment="Center" Margin="12,0,0,0" />
+
+            <TextBlock x:Name="SecHelp" Text="Help" Style="{StaticResource H2}" Margin="0,24,0,10" />
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Show welcome wizard again"
+                        Padding="14,6" Margin="0,0,8,0"
+                        Click="OnShowWelcome" />
+                <Button Content="Open logs folder"
+                        Padding="14,6"
+                        Click="OnOpenLogs" />
+            </StackPanel>
+
+            <TextBlock x:Name="SecShortcuts" Text="Keyboard shortcuts" Style="{StaticResource H2}" Margin="0,24,0,10" />
+            <ItemsControl x:Name="CheatSheetList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Background="{DynamicResource SurfaceRaised}"
+                                    BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                                    CornerRadius="4" Padding="8,2" HorizontalAlignment="Left">
+                                <TextBlock Text="{Binding Gesture}"
+                                           FontFamily="Consolas" FontSize="{DynamicResource FontSizeSm}" />
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding Description}"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0,0,0" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

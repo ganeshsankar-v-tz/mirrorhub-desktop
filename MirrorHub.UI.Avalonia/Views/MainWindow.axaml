@@ -1,0 +1,500 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MirrorHub.UI.Avalonia.ViewModels"
+        xmlns:controls="using:MirrorHub.UI.Avalonia.Controls"
+        xmlns:conv="using:MirrorHub.UI.Avalonia.Converters"
+        xmlns:notif="using:MirrorHub.Core.Notifications"
+        x:Class="MirrorHub.UI.Avalonia.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="MirrorHub"
+        Width="1280" Height="800"
+        MinWidth="640" MinHeight="480"
+        Background="{DynamicResource SurfaceCanvas}"
+        DragDrop.AllowDrop="True">
+
+    <Window.Resources>
+        <conv:ColumnChoiceConverter x:Key="ColumnChoiceConverter" />
+        <conv:CombinedRecordLabelConverter x:Key="CombinedRecordLabel" />
+        <conv:ToastKindToBrushConverter x:Key="ToastBrush" />
+        <conv:ToastKindToGlyphConverter x:Key="ToastGlyph" />
+        <conv:ToastCountToBadgeConverter x:Key="ToastBadge" />
+        <!-- The udev advice is a command; a proportional font makes it
+             hard to read and easy to mistype. -->
+        <FontFamily x:Key="CodeFont">Consolas,Menlo,DejaVu Sans Mono,monospace</FontFamily>
+        <!--
+          One template used by both views. A tile is not cheap — it owns a
+          streaming session — so grid and tabs have to present the same
+          instances rather than each building their own.
+        -->
+        <DataTemplate x:Key="TileTemplate" x:DataType="vm:MirrorTileViewModel">
+            <Border Margin="6" Padding="10" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderSubtle}" Background="{DynamicResource SurfaceRaised}">
+                <DockPanel>
+                    <!--
+                      The header is the drag handle, not the whole tile: the
+                      video below it belongs to the device, and a drag starting
+                      there would be a swipe on the phone.
+                    -->
+                    <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,6"
+                                Background="Transparent"
+                                PointerPressed="OnTileHeaderPressed"
+                                ToolTip.Tip="Drag to rearrange">
+                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                            <TextBlock Text="●" FontSize="11" Foreground="{DynamicResource StatusDangerIndicator}"
+                                       IsVisible="{Binding IsRecording}" />
+                            <TextBlock Text="{Binding RecordingElapsed}" FontSize="11" Foreground="{DynamicResource StatusDangerIndicator}"
+                                       IsVisible="{Binding IsRecording}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Error}" FontSize="11" Foreground="{DynamicResource StatusDangerFg}"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+
+                    <!--
+                      Device toolbar. These go over the control socket, not
+                      `adb shell input keyevent`, so a press lands immediately
+                      instead of after a process spawn and a shell.
+                    -->
+                    <WrapPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
+                                HorizontalAlignment="Center" ItemSpacing="4" LineSpacing="4" Margin="0,6,0,0"
+                                IsEnabled="{Binding IsConnected}">
+                        <Button Content="◁" ToolTip.Tip="Back" AutomationProperties.Name="Back" Command="{Binding BackCommand}" />
+                        <Button Content="○" ToolTip.Tip="Home" AutomationProperties.Name="Home" Command="{Binding HomeCommand}" />
+                        <Button Content="□" ToolTip.Tip="Recents" AutomationProperties.Name="Recents" Command="{Binding RecentsCommand}" />
+                        <Button Content="−" ToolTip.Tip="Volume down" AutomationProperties.Name="Volume down" Command="{Binding VolumeDownCommand}" />
+                        <Button Content="+" ToolTip.Tip="Volume up" AutomationProperties.Name="Volume up" Command="{Binding VolumeUpCommand}" />
+                        <Button Content="⏻" ToolTip.Tip="Power" AutomationProperties.Name="Power" Command="{Binding PowerCommand}" />
+                        <Button Content="⭮" ToolTip.Tip="Rotate device" AutomationProperties.Name="Rotate device" Command="{Binding RotateCommand}" />
+                        <Button Content="▤" ToolTip.Tip="Notifications" AutomationProperties.Name="Notifications" Command="{Binding NotificationsCommand}" />
+                        <Button Content="◑" ToolTip.Tip="Blank the device screen (mirroring continues)"
+                                AutomationProperties.Name="Blank device screen" Command="{Binding ScreenOffCommand}" />
+                        <Button Content="⎙" ToolTip.Tip="Screenshot" AutomationProperties.Name="Screenshot" Click="OnScreenshot" />
+                        <Button Content="⏺" ToolTip.Tip="Record this device to a file"
+                                AutomationProperties.Name="Record" Click="OnRecord"
+                                IsVisible="{Binding !IsRecording}" />
+                        <Button Content="⏹" ToolTip.Tip="Stop recording"
+                                AutomationProperties.Name="Stop recording" Click="OnRecord"
+                                IsVisible="{Binding IsRecording}" />
+                        <Button Content="⏸" ToolTip.Tip="Pause recording (splits the file)"
+                                AutomationProperties.Name="Pause recording" Click="OnPauseRecording"
+                                IsVisible="{Binding IsRecording}" />
+                        <Button Content="⛶" ToolTip.Tip="Give this device the stage (or double-click the video)"
+                                AutomationProperties.Name="Expand" Click="OnExpand" IsEnabled="True" />
+                    </WrapPanel>
+
+                    <controls:MirrorSurface
+                        Pipeline="{Binding Pipeline}"
+                        ControlSocket="{Binding ControlSocket}"
+                        AttachedToVisualTree="OnSurfaceAttached" />
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Toolbar -->
+        <!-- Hidden in fullscreen, kept in focus mode. That is the whole
+             difference between the two: fullscreen is for watching one device,
+             focus is for working on one while the others stay visible. -->
+        <Border Grid.Row="0" Padding="14,10" Background="{DynamicResource SurfacePanel}" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderSubtle}"
+                IsVisible="{Binding IsChromeVisible}">
+            <WrapPanel Name="WorkspaceToolbar" ItemSpacing="6" LineSpacing="6">
+                <TextBlock Text="MirrorHub" FontSize="16" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <Button Classes="primary" Content="Mirror selected" Command="{Binding MirrorSelectedCommand}" />
+                <Button Content="Mirror all" Command="{Binding MirrorAllCommand}" />
+                <Button Content="Stop all" Command="{Binding StopAllCommand}" />
+                <Button Content="Broadcast" AutomationProperties.Name="Broadcast" Click="OnBroadcast" />
+                <Button Content="Workspaces" AutomationProperties.Name="Workspaces" Click="OnPresets" />
+                <Button Content="Recordings" AutomationProperties.Name="Recordings" Click="OnRecordings" />
+
+                <!-- Disabled with the reason attached rather than absent, so
+                     someone looking for the feature finds out why it is not
+                     here instead of concluding it does not exist. The tooltip
+                     carries the explanation on builds whose FFmpeg cannot
+                     encode. -->
+                <Button Command="{Binding ToggleCombinedRecordingCommand}"
+                        IsEnabled="{x:Static vm:MainViewModel.CanRecordCombined}"
+                        ToolTip.Tip="{x:Static vm:MainViewModel.CombinedRecordingTooltip}"
+                        AutomationProperties.Name="Record all devices to one video"
+                        Content="{Binding IsRecordingCombined, Converter={StaticResource CombinedRecordLabel}}" />
+
+                <Border Width="1" Background="{DynamicResource BorderSubtle}" Margin="4,2" />
+
+                <!-- View mode -->
+                <Button Content="Grid" AutomationProperties.Name="Grid view" Command="{Binding ShowGridCommand}" />
+                <Button Content="Tabs" AutomationProperties.Name="Tabs view" Command="{Binding ShowTabsCommand}" />
+
+                <!-- Columns, only meaningful in grid view. -->
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                            IsVisible="{Binding IsGridView}">
+                    <TextBlock Text="Columns" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" FontSize="12" />
+                    <ComboBox MinWidth="80" AutomationProperties.Name="Columns"
+                              ItemsSource="{Binding ColumnChoices}"
+                              SelectedItem="{Binding GridColumns}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <TextBlock Text="{Binding Converter={StaticResource ColumnChoiceConverter}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <Border Width="1" Background="{DynamicResource BorderSubtle}" Margin="4,2" />
+                <Button Content="Connect Wi-Fi" Click="OnConnectWifi" />
+                <Button Content="Pair Wi-Fi" Click="OnPairWifi" />
+                <Border Width="1" Background="{DynamicResource BorderSubtle}" Margin="4,2" />
+                <Button Content="Device settings" Click="OnDeviceSettings" />
+                <Button Content="Settings" Click="OnSettings" />
+            </WrapPanel>
+        </Border>
+
+        <!--
+          Shown instead of the grid when mirroring cannot work at all — a
+          missing scrcpy-server or FFmpeg. Saying it once here beats every tile
+          failing separately with the same sentence.
+        -->
+        <Border Grid.Row="1" Padding="24" Background="{DynamicResource StatusDangerSurface}"
+                IsVisible="{Binding BlockingProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="Mirroring is unavailable" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource StatusDangerFg}" />
+                <TextBlock Text="{Binding BlockingProblem}" TextWrapping="Wrap" Foreground="{DynamicResource StatusDangerFg}" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="260,*"
+              IsVisible="{Binding BlockingProblem, Converter={x:Static ObjectConverters.IsNull}}">
+
+            <!-- Device list -->
+            <Border Grid.Column="0" Background="{DynamicResource SurfacePanel}" Padding="8">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Devices" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondary}" Margin="4,4,4,8" />
+
+                    <!-- A bench of twenty is a scrolling list, and scrolling
+                         to find the phone already in your hand is what wears
+                         people down. -->
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,0,4,8">
+                        <TextBox Name="DeviceSearchBox" Grid.Column="0"
+                                 Text="{Binding DeviceQuery}"
+                                 PlaceholderText="Filter by name, model or serial"
+                                 AutomationProperties.Name="Filter devices"
+                                 FontSize="12" />
+                        <Button Grid.Column="1" Content="✕" Margin="4,0,0,0"
+                                Command="{Binding ClearDeviceQueryCommand}"
+                                AutomationProperties.Name="Clear the device filter"
+                                ToolTip.Tip="Clear the filter"
+                                IsVisible="{Binding IsFiltering}" />
+                    </Grid>
+
+                    <!-- A group is a saved filter. The two narrow together,
+                         because "the tablets, the one called Bench 3" is an
+                         ordinary thing to want. -->
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,0,4,8"
+                          IsVisible="{Binding Groups.Count}">
+                        <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
+                                  ItemsSource="{Binding Groups}"
+                                  SelectedItem="{Binding SelectedGroup}"
+                                  DisplayMemberBinding="{Binding Description}"
+                                  PlaceholderText="All devices"
+                                  AutomationProperties.Name="Device group"
+                                  FontSize="12" />
+                        <Button Grid.Column="1" Content="✕" Margin="4,0,0,0"
+                                Command="{Binding DeleteGroupCommand}"
+                                AutomationProperties.Name="Delete this group"
+                                ToolTip.Tip="Delete this group"
+                                IsVisible="{Binding SelectedGroup, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </Grid>
+
+                    <!-- Names whatever the list is showing, which is the
+                         tedious half of making a group. -->
+                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="4,8,4,4">
+                        <TextBox Grid.Column="0" Text="{Binding NewGroupName}"
+                                 PlaceholderText="Save these as a group"
+                                 AutomationProperties.Name="Name for a new device group"
+                                 FontSize="12" />
+                        <Button Grid.Column="1" Content="Save" Margin="4,0,0,0"
+                                Command="{Binding SaveGroupCommand}" />
+                    </Grid>
+
+                    <!-- Said rather than left blank: an empty list under a
+                         search box reads equally as "nothing is connected"
+                         and "your search matched nothing". -->
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding EmptyDeviceListMessage}"
+                               Foreground="{DynamicResource TextTertiary}" FontSize="11" TextWrapping="Wrap"
+                               Margin="4,8,4,4"
+                               IsVisible="{Binding !VisibleDevices.Count}" />
+
+                    <ListBox ItemsSource="{Binding VisibleDevices}"
+                             SelectedItem="{Binding SelectedDevice}"
+                             Background="Transparent">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Spacing="2" Margin="2">
+                                    <TextBlock Text="{Binding Model}" Foreground="{DynamicResource TextPrimary}" />
+                                    <TextBlock Text="{Binding Serial}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                                    <TextBlock Text="{Binding State}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <Panel Grid.Column="1" x:Name="StageHost">
+
+                <!--
+                  Grid view. A UniformGrid that fills, with no ScrollViewer:
+                  tiles share the space and shrink as devices are added, the
+                  way a wall of monitors does.
+
+                  The ScrollViewer is deliberately absent. It offers unbounded
+                  height, and MirrorSurface answers an unbounded measure with
+                  the frame's full aspect height — a 718x1600 phone asks for
+                  2200px, so the tile overflowed and pushed its own toolbar off
+                  the bottom of the window.
+                -->
+                <ItemsControl ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource TileTemplate}"
+                              Margin="6" IsVisible="{Binding IsGridView}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="{Binding EffectiveColumns}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <!--
+                  Tabs view. One device at full size, for when a grid cell is
+                  too small to work in.
+                -->
+                <TabControl ItemsSource="{Binding Tiles}"
+                            SelectedItem="{Binding SelectedTile}"
+                            ContentTemplate="{StaticResource TileTemplate}"
+                            IsVisible="{Binding IsTabsView}"
+                            Background="Transparent">
+                    <TabControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MirrorTileViewModel">
+                            <TextBlock Text="{Binding Title}" />
+                        </DataTemplate>
+                    </TabControl.ItemTemplate>
+                </TabControl>
+
+                <!--
+                  Focus mode: one device on the stage, the rest along the foot.
+                  Same template throughout, so every one of these is the same
+                  live session rather than a second built for the occasion —
+                  a tile owns a streaming socket and cannot be duplicated.
+                -->
+                <DockPanel IsVisible="{Binding IsFocusMode}">
+                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfacePanel}"
+                            Padding="6" IsVisible="{Binding Filmstrip.Count}">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Filmstrip}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MirrorTileViewModel">
+                                        <!-- Clickable, so the filmstrip is a
+                                             way to change device and not only
+                                             a reminder of what else is there. -->
+                                        <Button Width="150" Height="110" Margin="3" Padding="0"
+                                                Background="Transparent" BorderThickness="0"
+                                                Click="OnFilmstripTileClicked"
+                                                AutomationProperties.Name="{Binding Title}"
+                                                ToolTip.Tip="{Binding Title}">
+                                            <ContentControl Content="{Binding}"
+                                                            ContentTemplate="{StaticResource TileTemplate}" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceRaised}" Padding="10,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="← Back to grid" AutomationProperties.Name="Back to grid"
+                                    Command="{Binding ExitStageCommand}" />
+                            <TextBlock Text="Esc to go back · ← → to change device"
+                                       Foreground="{DynamicResource TextTertiary}"
+                                       FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <ContentControl Content="{Binding FocusedTile}"
+                                    ContentTemplate="{StaticResource TileTemplate}" />
+                </DockPanel>
+
+                <!--
+                  Fullscreen: one tile and nothing else at all.
+                -->
+                <DockPanel IsVisible="{Binding IsFullscreen}">
+                    <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceRaised}" Padding="10,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="← Back to grid" AutomationProperties.Name="Back to grid"
+                                    Command="{Binding ExitStageCommand}" />
+                            <TextBlock Text="Press Esc to go back" Foreground="{DynamicResource TextTertiary}"
+                                       FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <ContentControl Content="{Binding FullscreenTile}"
+                                    ContentTemplate="{StaticResource TileTemplate}" />
+                </DockPanel>
+
+                <!-- Empty state -->
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6"
+                            IsVisible="{Binding !Tiles.Count}">
+                    <TextBlock Text="Start mirroring" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Connect a device over USB with debugging enabled, or pair over Wi-Fi. Select it in the sidebar and choose Mirror selected."
+                               MaxWidth="310" TextWrapping="Wrap" TextAlignment="Center" Margin="10,4,10,10"
+                               Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                        <Button Classes="primary" Content="Pair over Wi-Fi" Click="OnPairWifi" />
+                        <Button Content="Connect by IP" Click="OnConnectWifi" />
+                    </StackPanel>
+                </StackPanel>
+            </Panel>
+        </Grid>
+
+        <!--
+          A device that is visible but unusable. Shown as a panel rather than a
+          status line because the Linux fix is a command the user has to read
+          and copy, which a one-line strip cannot carry.
+        -->
+        <Border Grid.Row="1" VerticalAlignment="Bottom" Margin="12" Padding="16"
+                CornerRadius="8" Background="{DynamicResource StatusWarningSurface}" BorderBrush="{DynamicResource StatusWarningBorder}" BorderThickness="1"
+                IsVisible="{Binding HasDeviceHelp}">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{Binding DeviceHelpReason}" Foreground="{DynamicResource StatusWarningFg}"
+                           FontWeight="SemiBold" TextWrapping="Wrap" />
+
+                <SelectableTextBlock Text="{Binding DeviceHelpRemedy}" Foreground="{DynamicResource StatusWarningFg}"
+                                     FontFamily="{StaticResource CodeFont}"
+                                     TextWrapping="Wrap" FontSize="12" />
+
+                <Button Content="Dismiss" HorizontalAlignment="Right"
+                        Command="{Binding DismissDeviceHelpCommand}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Status strip -->
+        <Border Grid.Row="2" Padding="12,6" Background="{DynamicResource SurfaceRaised}"
+                IsVisible="{Binding IsChromeVisible}">
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource TextSecondary}" FontSize="12" />
+        </Border>
+
+        <!--
+          The command palette, over everything while it is open. A scrim
+          behind it, because a palette floating over a live grid with no
+          backing reads as part of the grid.
+        -->
+        <Border Grid.Row="0" Grid.RowSpan="3"
+                DataContext="{Binding Palette}"
+                Background="{DynamicResource InvariantOverlayScrim}"
+                IsVisible="{Binding IsOpen}"
+                PointerPressed="OnPaletteScrimPressed">
+            <Border Background="{DynamicResource SurfaceOverlay}"
+                    BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                    CornerRadius="10" Width="520" MaxHeight="420"
+                    HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,80,0,0"
+                    PointerPressed="OnPaletteBodyPressed">
+                <DockPanel Margin="12">
+                    <TextBox Name="PaletteQueryBox" DockPanel.Dock="Top"
+                             Text="{Binding Query}"
+                             PlaceholderText="Type a command…"
+                             AutomationProperties.Name="Run a command by name"
+                             KeyDown="OnPaletteKeyDown"
+                             Margin="0,0,0,8" />
+
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding EmptyMessage}"
+                               Foreground="{DynamicResource TextTertiary}" FontSize="12"
+                               Margin="4,8,4,4" TextWrapping="Wrap"
+                               IsVisible="{Binding !HasResults}" />
+
+                    <ListBox ItemsSource="{Binding Results}"
+                             SelectedIndex="{Binding SelectedIndex}"
+                             Background="Transparent" MaxHeight="320">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CommandRow">
+                                <Grid ColumnDefinitions="*,Auto" Margin="2">
+                                    <TextBlock Grid.Column="0" Text="{Binding Description}"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               TextWrapping="Wrap" />
+                                    <!-- The key beside the name is how people
+                                         stop needing the palette. -->
+                                    <TextBlock Grid.Column="1" Text="{Binding Gesture}"
+                                               Foreground="{DynamicResource TextTertiary}"
+                                               FontSize="11" Margin="12,0,0,0"
+                                               VerticalAlignment="Center"
+                                               FontFamily="Consolas,Menlo,monospace"
+                                               IsVisible="{Binding HasGesture}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Border>
+
+        <!--
+          Toasts, over everything and hit-testable only where one is.
+          Bottom-right and above the status strip: the status line already
+          carries the same text durably, so the two read as one place rather
+          than two competing ones.
+        -->
+        <ItemsControl Grid.Row="1" DataContext="{Binding Toasts}"
+                      ItemsSource="{Binding Visible}"
+                      HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                      Margin="0,0,16,16" Width="360"
+                      IsHitTestVisible="{Binding HasAny}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="notif:ToastEntry">
+                    <Border Background="{DynamicResource SurfaceOverlay}" CornerRadius="8" Margin="0,6,0,0"
+                            BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                            PointerEntered="OnToastPointerEntered"
+                            PointerExited="OnToastPointerExited"
+                            AutomationProperties.Name="{Binding Title}">
+                        <Grid ColumnDefinitions="4,Auto,*,Auto">
+                            <!-- Colour and glyph carry the same meaning, so a
+                                 colour vision deficiency loses nothing. -->
+                            <Border Grid.Column="0" CornerRadius="8,0,0,8"
+                                    Background="{Binding Kind, Converter={StaticResource ToastBrush}}" />
+
+                            <TextBlock Grid.Column="1" Margin="12,12,0,12"
+                                       Text="{Binding Kind, Converter={StaticResource ToastGlyph}}"
+                                       Foreground="{Binding Kind, Converter={StaticResource ToastBrush}}"
+                                       FontWeight="Bold" VerticalAlignment="Top" />
+
+                            <StackPanel Grid.Column="2" Margin="10,10,8,10" Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimary}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Count, Converter={StaticResource ToastBadge}}"
+                                               Foreground="{DynamicResource TextTertiary}" FontSize="11"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource TextSecondary}" FontSize="11"
+                                           TextWrapping="Wrap"
+                                           IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </StackPanel>
+
+                            <Button Grid.Column="3" Content="✕" Margin="0,6,6,0"
+                                    VerticalAlignment="Top" FontSize="11"
+                                    AutomationProperties.Name="Dismiss"
+                                    Command="{Binding $parent[ItemsControl].((vm:ToastsViewModel)DataContext).DismissCommand}"
+                                    CommandParameter="{Binding}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</Window>

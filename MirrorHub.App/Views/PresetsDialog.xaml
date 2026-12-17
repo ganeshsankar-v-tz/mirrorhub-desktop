@@ -1,0 +1,141 @@
+<Window x:Class="MirrorHub.App.Views.PresetsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:MirrorHub.App.Controls"
+        Title="Workspace Layout Presets"
+        Height="600" Width="640"
+        MinHeight="460" MinWidth="520"
+        Background="{DynamicResource SurfaceCanvas}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        Icon="pack://application:,,,/MirrorHub;component/Resources/mirrorhub.ico">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <!-- The plan preview, then the action row. -->
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Workspace Presets" Style="{StaticResource H1}" FontSize="18" />
+        <TextBlock Grid.Row="1" TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,4,0,14">
+            Save custom workspace configurations (View mode, Column counts, and active Device groupings) to quickly switch layouts.
+        </TextBlock>
+
+        <!-- Presets List -->
+        <!-- With no presets saved, this list drew nothing at all, which reads
+             as a rendering fault rather than as an answer. -->
+        <ctrl:StateBlock x:Name="PresetsEmpty" Grid.Row="2"
+                         Visibility="Collapsed"
+                         Title="No saved workspaces"
+                         Body="A workspace preset remembers which devices were mirrored, in which view, and how many columns — so a set-up you use often is one click away."
+                         ActionLabel="Save current workspace"
+                         ActionInvoked="OnSaveCurrentClick" />
+
+        <ListBox x:Name="PresetsListBox" AutomationProperties.Name="Saved workspaces" Grid.Row="2"
+                 SelectionChanged="OnSelectionChanged"
+                 Background="{DynamicResource SurfacePanel}"
+                 BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="6,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" Text="{StaticResource IconSave}"
+                                   Style="{StaticResource IconGlyph}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontSize="18" Margin="0,0,12,0" />
+
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{Binding Description}" Style="{StaticResource Small}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!--
+            What applying this preset will do, before it does it.
+
+            Applying a preset stops mirrors. The dialog used to offer a list of
+            names and report the damage afterwards - including a count of
+            devices that turned out not to be connected, which arrived too late
+            to be a decision.
+        -->
+        <Border Grid.Row="3" Margin="0,12,0,0" Padding="12,10"
+                Background="{DynamicResource SurfaceRaised}"
+                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                CornerRadius="8">
+            <StackPanel>
+                <TextBlock x:Name="PlanSummary"
+                           Text="Select a preset"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,6" />
+                <ItemsControl x:Name="PlanList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}"
+                                           TextTrimming="CharacterEllipsis"
+                                           FontSize="{DynamicResource FontSizeXs}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Action}"
+                                           Margin="12,0,0,0"
+                                           FontSize="{DynamicResource FontSizeXs}"
+                                           Foreground="{DynamicResource TextSecondary}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- Bottom Action Buttons -->
+        <Grid Grid.Row="4" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <Button Style="{StaticResource AccentButton}" Padding="14,6" Click="OnSaveCurrentClick" Margin="0,0,8,0"
+                        AutomationProperties.Name="Save current workspace as a preset">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{StaticResource IconSave}" Style="{StaticResource IconGlyph}" Foreground="{DynamicResource ActionPrimaryText}" Margin="0,0,6,0" />
+                        <TextBlock Text="Save Current Workspace..." VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="DeleteBtn" Padding="12,6" Click="OnDeleteClick" IsEnabled="False"
+                        AutomationProperties.Name="Delete preset">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{StaticResource IconDelete}" Style="{StaticResource IconGlyph}" Margin="0,0,6,0" />
+                        <TextBlock Text="Delete" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Close" Padding="16,6" Click="OnCloseClick" Margin="0,0,8,0" />
+                <Button x:Name="ApplyBtn" Style="{StaticResource AccentButton}" Padding="16,6" Click="OnApplyClick" IsEnabled="False"
+                        AutomationProperties.Name="Apply preset">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{StaticResource IconLightning}" Style="{StaticResource IconGlyph}" Foreground="{DynamicResource ActionPrimaryText}" Margin="0,0,6,0" />
+                        <TextBlock Text="Apply Preset" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!--
+      This is the cross-platform shell. Unlike MirrorHub.App it is plain
+      net8.0 with no Windows moniker, so `dotnet build` on macOS and Linux
+      has to keep working — CI builds it on all three.
+    -->
+    <RootNamespace>MirrorHub.UI.Avalonia</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.3" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.3" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <!-- Same version as MirrorHub.App: PngByteQRCode emits plain PNG bytes,
+         which both WPF and Avalonia load from the same stream. -->
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MirrorHub.Core\MirrorHub.Core.csproj" />
+    <ProjectReference Include="..\MirrorHub.Streaming\MirrorHub.Streaming.csproj" />
+  </ItemGroup>
+
+  <!--
+    Linked from MirrorHub.App rather than copied, so there is one set of
+    binaries in the tree while both shells exist. Temporary: Phase 5 moves
+    these to per-RID asset folders shared by whatever is still shipping, and
+    MirrorHub.App goes away after that.
+
+    Note what is *not* here. scrcpy.exe and SDL3.dll were the old architecture —
+    we launch scrcpy-server directly and render the stream ourselves, so the
+    desktop scrcpy binary and its windowing library are dead weight. That is
+    most of the bundle size gone.
+
+    Every entry is a wildcard, including the ones matching a single known file.
+    These binaries are gitignored, so on CI the folder exists but is empty — a
+    literal Include would survive evaluation and then fail the build with
+    MSB3030 "could not copy, it was not found", while a pattern that matches
+    nothing is simply skipped.
+  -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)..\MirrorHub.App\Resources\scrcpy')">
+    <None Include="..\MirrorHub.App\Resources\scrcpy\scrcpy-server*"
+          Link="Resources\scrcpy\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\MirrorHub.App\Resources\scrcpy\adb*"
+          Link="Resources\scrcpy\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\MirrorHub.App\Resources\scrcpy\libusb*"
+          Link="Resources\scrcpy\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\MirrorHub.App\Resources\scrcpy\av*.dll;..\MirrorHub.App\Resources\scrcpy\sw*.dll"
+          Link="Resources\scrcpy\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

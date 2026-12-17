@@ -1,0 +1,18 @@
+# Shell scripts and the files a Linux package installs must keep LF endings.
+# A script checked out with CRLF fails at the shebang — "bad interpreter:
+# /usr/bin/env bash^M" — which reads as a missing interpreter rather than as a
+# line-ending problem. udev rules and desktop entries are parsed by tools with
+# the same intolerance.
+*.sh            text eol=lf
+*.rules         text eol=lf
+*.desktop       text eol=lf
+
+# The generated palettes, pinned to the line endings the generator emits.
+#
+# build-palettes.mjs writes CRLF. Git normalised that to LF in the repository
+# and checked it back out as LF on Linux, so `--check` compared a CRLF string
+# against an LF file and called every palette stale — on the one platform that
+# runs the check. The files are generated, so the working tree should simply
+# match the generator on every OS.
+MirrorHub.App/Resources/Palette.*.xaml        text eol=crlf
+MirrorHub.UI.Avalonia/Themes/Palette.*.axaml  text eol=crlf

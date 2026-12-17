@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MirrorHub.UI.Avalonia.ViewModels"
+        x:Class="MirrorHub.UI.Avalonia.Views.ConnectWifiDialog"
+        x:DataType="vm:ConnectWifiViewModel"
+        Title="Connect over Wi-Fi"
+        Width="460" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{DynamicResource SurfacePanel}">
+
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock Text="Connect over Wi-Fi" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                   Text="Turn on wireless debugging on the device, then enter the IP address and port it shows." />
+
+        <TextBox Text="{Binding Address}" PlaceholderText="192.168.1.42:5555" />
+
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StatusDangerFg}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <TextBlock Text="Connected." Foreground="{DynamicResource StatusSuccessFg}" IsVisible="{Binding IsConnected}" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Close" Click="OnClose" />
+            <Button Classes="primary" Content="Connect" Command="{Binding ConnectCommand}" IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

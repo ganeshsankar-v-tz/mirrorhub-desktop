@@ -1,0 +1,148 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MirrorHub.UI.Avalonia.ViewModels"
+        xmlns:conv="using:MirrorHub.UI.Avalonia.Converters"
+        x:Class="MirrorHub.UI.Avalonia.Views.WelcomeDialog"
+        x:DataType="vm:WelcomeViewModel"
+        Title="Welcome to MirrorHub"
+        Width="640" Height="560"
+        MinWidth="520" MinHeight="440"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SurfacePanel}">
+
+    <Window.Resources>
+        <conv:TokenBrushConverter x:Key="TokenBrush" />
+    </Window.Resources>
+
+    <DockPanel>
+
+        <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceRaised}"
+                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1"
+                Padding="24,16">
+            <StackPanel Spacing="2">
+                <TextBlock Text="Welcome to MirrorHub" FontSize="17" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimary}" />
+                <TextBlock Text="{Binding StepText}" Foreground="{DynamicResource TextTertiary}" FontSize="12" />
+            </StackPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceRaised}"
+                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0"
+                Padding="24,12">
+            <Grid ColumnDefinitions="*,Auto">
+                <CheckBox Grid.Column="0" Content="Don't show this again"
+                          IsChecked="{Binding DontShowAgain}"
+                          Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Content="Back" Command="{Binding BackCommand}" />
+                    <Button Content="{Binding NextLabel}" Command="{Binding NextCommand}"
+                            IsDefault="True" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Padding="28,22">
+            <Panel>
+
+                <!-- ============ 1: what this is ============ -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsWelcomePage}">
+                    <TextBlock Text="What MirrorHub does" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}" />
+                    <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                               Text="MirrorHub mirrors several Android devices side by side in one window. It uses scrcpy underneath — over USB or Wi-Fi, with no ads and no accounts." />
+
+                    <TextBlock Text="You can:" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                   Text="•  Mirror any number of USB or Wi-Fi devices at once" />
+                        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                   Text="•  Take screenshots and record MP4 video, with pause and resume" />
+                        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                   Text="•  Send Home, Back, Power, Volume and Recents from the tile toolbar" />
+                        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                   Text="•  Type and tap straight into the mirror, and drag an APK onto a tile to install it" />
+                        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                   Text="•  Drag a tile by its header to match the order of the bench" />
+                    </StackPanel>
+
+                    <TextBlock Foreground="{DynamicResource TextTertiary}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"
+                               Text="The next two steps get your device ready, and check that this computer is." />
+                </StackPanel>
+
+                <!-- ============ 2: the phone's side ============ -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsDebuggingPage}">
+                    <TextBlock Text="Turn on USB debugging" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}" />
+                    <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                               Text="MirrorHub talks to the device through adb, which needs USB debugging enabled. On the phone:" />
+
+                    <Border Background="{DynamicResource SurfaceRaised}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                            CornerRadius="8" Padding="16,14">
+                        <StackPanel Spacing="8">
+                            <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                       Text="1.  Open Settings → About phone" />
+                            <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                       Text="2.  Tap Build number seven times to unlock Developer options" />
+                            <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                       Text="3.  Go back and open Developer options" />
+                            <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                       Text="4.  Turn on USB debugging" />
+                            <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                       Text="5.  Plug the device in and tap Allow when it asks about this computer" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Foreground="{DynamicResource TextTertiary}" FontSize="12" TextWrapping="Wrap"
+                               Text="On Xiaomi and MIUI devices, &quot;USB debugging (Security settings)&quot; also has to be on before taps and typing will reach the phone." />
+                </StackPanel>
+
+                <!-- ============ 3: this computer's side ============ -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsCheckPage}">
+                    <TextBlock Text="Check your setup" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}" />
+                    <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                               Text="What MirrorHub found on this computer. Anything that needs doing is spelled out below it." />
+
+                    <ItemsControl ItemsSource="{Binding Checks}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SetupCheckViewModel">
+                                <Border Background="{DynamicResource SurfaceRaised}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12" Margin="0,0,0,8"
+                                        AutomationProperties.Name="{Binding AccessibleName}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <TextBlock Grid.Column="0" Text="{Binding Glyph}"
+                                                   Foreground="{Binding Colour, Converter={StaticResource TokenBrush}}"
+                                                   FontSize="15" FontWeight="Bold"
+                                                   VerticalAlignment="Top" Margin="0,1,0,0" />
+                                        <StackPanel Grid.Column="1" Spacing="4">
+                                            <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimary}"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource TextSecondary}"
+                                                       FontSize="12" TextWrapping="Wrap" />
+
+                                            <!-- Selectable: the udev fix is three
+                                                 commands, and retyping them from a
+                                                 screenshot is where typos come from. -->
+                                            <SelectableTextBlock Text="{Binding Remedy}"
+                                                                 IsVisible="{Binding HasRemedy}"
+                                                                 Foreground="{DynamicResource TextSecondary}" FontSize="12"
+                                                                 FontFamily="Consolas,Menlo,monospace"
+                                                                 TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+                        <Button Content="Check again" Command="{Binding CheckCommand}" />
+                        <TextBlock Text="{Binding CheckStatus}" Foreground="{DynamicResource TextSecondary}" FontSize="12"
+                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+            </Panel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

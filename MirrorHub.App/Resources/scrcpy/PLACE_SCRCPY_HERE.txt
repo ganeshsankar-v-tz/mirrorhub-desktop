@@ -1,0 +1,9 @@
+Drop the contents of scrcpy-win64-vX.Y.zip into this folder.
+
+Required files:
+  scrcpy.exe
+  adb.exe
+  AdbWinApi.dll
+  AdbWinUsbApi.dll
+  scrcpy-server
+  SDL3.dll and all other *.dll runtime deps

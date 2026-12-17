@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- Lets the tests load the real resource dictionaries and instantiate the
+         real controls. XAML is not checked by the compiler in any way that
+         matters: a bad StaticResource, an unparseable geometry or a control
+         with no template all build cleanly and fail when the view is shown. -->
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The tests read the real XAML and token files. Walking up from the
+         output directory to find them breaks under -p:BaseOutputPath and on
+         CI layouts, so MSBuild bakes the answer in. -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadata">
+      <_Parameter1>RepoRoot</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)..\</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- UseWPF swaps the implicit using set: it drops System.IO and adds
+         System.Windows.Shapes, which would make Path ambiguous with
+         System.IO.Path. Put one back and leave the other out. -->
+    <Using Include="System.IO" />
+    <Using Remove="System.Windows.Shapes" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MirrorHub.Core\MirrorHub.Core.csproj" />
+    <ProjectReference Include="..\MirrorHub.App\MirrorHub.App.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MirrorHub.UI.Avalonia.ViewModels"
+        x:Class="MirrorHub.UI.Avalonia.Views.PairWifiDialog"
+        x:DataType="vm:PairWifiViewModel"
+        Title="Pair over Wi-Fi"
+        Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{DynamicResource SurfacePanel}">
+
+    <StackPanel Margin="20" Spacing="14">
+        <TextBlock Text="Pair a device over Wi-Fi" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+
+        <!-- QR path -->
+        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" Padding="14">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Scan with the device" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+
+                <Border x:Name="QrHost" Background="White" CornerRadius="4" Padding="8"
+                        HorizontalAlignment="Center" MinWidth="180" MinHeight="180">
+                    <Image x:Name="QrImage" Width="164" Height="164" />
+                </Border>
+
+                <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                           IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Manual path -->
+        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" Padding="14">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Or enter the pairing code" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                <TextBlock Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" FontSize="12"
+                           Text="On the device: Developer options → Wireless debugging → Pair device with pairing code." />
+
+                <TextBox Text="{Binding PairAddress}" PlaceholderText="192.168.1.42:37105" />
+                <TextBox Text="{Binding PairingCode}" PlaceholderText="Six-digit code" MaxLength="6" />
+
+                <Button Classes="primary" Content="Pair" Command="{Binding PairCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StatusDangerFg}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Close" Click="OnClose" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -1,0 +1,225 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<!--
+    Cyberpunk palette.
+
+    GENERATED FILE. Do not edit by hand — the next run overwrites it.
+        node docs/design/tokens/build-palettes.mjs
+
+    Source of truth: docs/design/tokens/tokens.json
+    Contrast gate:   node docs/design/tokens/check-contrast.mjs
+
+    Only colours live here. Everything structural — styles, templates,
+    icon glyphs, spacing, text sizes — is in the views, which refer to
+    these keys by name. A palette therefore only has to supply the
+    same key set, which PaletteParityTests enforces: a key missing
+    from one palette is an invisible control after a theme switch.
+-->
+
+    <!-- =============================================================== -->
+    <!-- R O L E S : the semantic layer. New and migrated code uses these. -->
+    <!-- =============================================================== -->
+
+    <!-- Surfaces: depth. surface-led. Depth is read from the surface step
+         first; shadow is a faint secondary cue only. Raising a dark surface by
+         shadow alone is invisible. -->
+    <Color x:Key="SurfaceSunkenColor">#000002</Color>   <!-- Fullscreen canvas, letterbox gutters around the stage -->
+    <Color x:Key="SurfaceCanvasColor">#050508</Color>   <!-- App background, stage background -->
+    <Color x:Key="SurfacePanelColor">#0B0C12</Color>   <!-- Rail, fleet panel, toolbar, status rail, tile header -->
+    <Color x:Key="SurfaceRaisedColor">#12141E</Color>   <!-- Cards, mirror tiles, inputs, dialogs -->
+    <Color x:Key="SurfaceOverlayColor">#1A1D2B</Color>   <!-- Menus, popovers, toasts, command palette -->
+    <Color x:Key="SurfaceHoverColor">#1A1D2B</Color>   <!-- Row and control hover fill -->
+    <Color x:Key="SurfacePressedColor">#252A3C</Color>   <!-- Row and control pressed fill -->
+    <Color x:Key="SurfaceSelectedColor">#06303A</Color>   <!-- Selected row fill; always paired with the 2px selection bar -->
+
+    <!-- Text. Every role below clears WCAG AA on every surface above. -->
+    <Color x:Key="TextPrimaryColor">#F8FAFC</Color>
+    <Color x:Key="TextSecondaryColor">#AEBCCE</Color>
+    <Color x:Key="TextTertiaryColor">#93A2B5</Color>
+    <Color x:Key="TextDisabledColor">#7C8CA0</Color>
+    <Color x:Key="TextAccentColor">#5EE9F5</Color>
+    <Color x:Key="TextOnAccentColor">#04121A</Color>
+
+    <!-- Borders. Subtle and Default are decorative dividers and card edges.
+         Strong is the only one that identifies a control (input outlines,
+         secondary-button edges, toggle tracks) and is held to 3:1. Focus is
+         the ring. -->
+    <Color x:Key="BorderSubtleColor">#22273A</Color>
+    <Color x:Key="BorderDefaultColor">#2E3650</Color>
+    <Color x:Key="BorderStrongColor">#6B7A92</Color>
+    <Color x:Key="BorderFocusColor">#00F0FF</Color>
+
+    <!-- Actions. Filled buttons DEEPEN on hover in both themes: brightening a
+         dark-theme accent drops the white label below 4.5:1. -->
+    <Color x:Key="ActionPrimaryRestColor">#00F0FF</Color>
+    <Color x:Key="ActionPrimaryHoverColor">#00D4E0</Color>
+    <Color x:Key="ActionPrimaryActiveColor">#00B3BD</Color>
+    <Color x:Key="ActionPrimaryTextColor">#04121A</Color>
+    <Color x:Key="ActionSecondaryRestColor">#12141E</Color>
+    <Color x:Key="ActionSecondaryHoverColor">#1A1D2B</Color>
+    <Color x:Key="ActionSecondaryActiveColor">#252A3C</Color>
+    <Color x:Key="ActionSecondaryTextColor">#F8FAFC</Color>
+    <Color x:Key="ActionSecondaryBorderColor">#6B7A92</Color>
+    <Color x:Key="ActionDangerRestColor">#C81E45</Color>
+    <Color x:Key="ActionDangerHoverColor">#A81838</Color>
+    <Color x:Key="ActionDangerActiveColor">#8A132D</Color>
+    <Color x:Key="ActionDangerTextColor">#FFFFFF</Color>
+    <Color x:Key="ActionDisabledFillColor">#12141E</Color>
+    <Color x:Key="ActionDisabledTextColor">#7C8CA0</Color>
+    <Color x:Key="ActionDisabledBorderColor">#22273A</Color>
+    <Color x:Key="ActionGhostHoverColor">#1A1D2B</Color>
+    <Color x:Key="ActionGhostActiveColor">#252A3C</Color>
+    <Color x:Key="ActionGhostTextColor">#AEBCCE</Color>
+
+    <!-- Status. Fg is text, Indicator is the shape (3:1 non-text), Surface and
+         Border are for banners and chips. Never the only cue: see
+         09-accessibility. -->
+    <Color x:Key="StatusSuccessFgColor">#5CFFC4</Color>
+    <Color x:Key="StatusSuccessIndicatorColor">#00FF9D</Color>
+    <Color x:Key="StatusSuccessSurfaceColor">#002B1C</Color>
+    <Color x:Key="StatusSuccessBorderColor">#00A866</Color>
+    <Color x:Key="StatusWarningFgColor">#FCD34D</Color>
+    <Color x:Key="StatusWarningIndicatorColor">#FBBF24</Color>
+    <Color x:Key="StatusWarningSurfaceColor">#2B2008</Color>
+    <Color x:Key="StatusWarningBorderColor">#B45309</Color>
+    <Color x:Key="StatusDangerFgColor">#FF8FA8</Color>
+    <Color x:Key="StatusDangerIndicatorColor">#FF3366</Color>
+    <Color x:Key="StatusDangerSurfaceColor">#2B0D16</Color>
+    <Color x:Key="StatusDangerBorderColor">#C81E45</Color>
+    <Color x:Key="StatusInfoFgColor">#5EE9F5</Color>
+    <Color x:Key="StatusInfoIndicatorColor">#00F0FF</Color>
+    <Color x:Key="StatusInfoSurfaceColor">#06303A</Color>
+    <Color x:Key="StatusInfoBorderColor">#0E7490</Color>
+
+    <!-- Invariant. These sit against a mirrored phone screen rather than
+         against MirrorHub's own surfaces, so they do not flip with the theme.
+         Resolving the light theme's near-black text onto the floating
+         fullscreen bar would measure 1.01:1. -->
+    <Color x:Key="InvariantTextPrimaryColor">#E7EAF0</Color>
+    <Color x:Key="InvariantTextSecondaryColor">#A5AEBC</Color>
+    <Color x:Key="InvariantVideoBackdropColor">#050708</Color>
+    <Color x:Key="InvariantOverlayBarColor">#E6121720</Color>
+    <Color x:Key="InvariantOverlayScrimColor">#CC0B0E13</Color>
+    <Color x:Key="InvariantDropHighlightColor">#992F6FE4</Color>
+    <Color x:Key="InvariantDropBorderColor">#A8C9FF</Color>
+    <Color x:Key="InvariantOverlayBorderColor">#2EE7EAF0</Color>
+    <Color x:Key="InvariantOverlayHoverColor">#24E7EAF0</Color>
+    <Color x:Key="InvariantOverlayActiveColor">#38E7EAF0</Color>
+    <Color x:Key="InvariantFocusRingColor">#36C5BA</Color>
+    <Color x:Key="InvariantRecordPulseColor">#F26D6D</Color>
+
+    <SolidColorBrush x:Key="SurfaceSunken"           Color="{StaticResource SurfaceSunkenColor}" />
+    <SolidColorBrush x:Key="SurfaceCanvas"           Color="{StaticResource SurfaceCanvasColor}" />
+    <SolidColorBrush x:Key="SurfacePanel"            Color="{StaticResource SurfacePanelColor}" />
+    <SolidColorBrush x:Key="SurfaceRaised"           Color="{StaticResource SurfaceRaisedColor}" />
+    <SolidColorBrush x:Key="SurfaceOverlay"          Color="{StaticResource SurfaceOverlayColor}" />
+    <SolidColorBrush x:Key="SurfaceHover"            Color="{StaticResource SurfaceHoverColor}" />
+    <SolidColorBrush x:Key="SurfacePressed"          Color="{StaticResource SurfacePressedColor}" />
+    <SolidColorBrush x:Key="SurfaceSelected"         Color="{StaticResource SurfaceSelectedColor}" />
+    <SolidColorBrush x:Key="TextPrimary"             Color="{StaticResource TextPrimaryColor}" />
+    <SolidColorBrush x:Key="TextSecondary"           Color="{StaticResource TextSecondaryColor}" />
+    <SolidColorBrush x:Key="TextTertiary"            Color="{StaticResource TextTertiaryColor}" />
+    <SolidColorBrush x:Key="TextDisabled"            Color="{StaticResource TextDisabledColor}" />
+    <SolidColorBrush x:Key="TextAccent"              Color="{StaticResource TextAccentColor}" />
+    <SolidColorBrush x:Key="TextOnAccent"            Color="{StaticResource TextOnAccentColor}" />
+    <SolidColorBrush x:Key="BorderSubtle"            Color="{StaticResource BorderSubtleColor}" />
+    <SolidColorBrush x:Key="BorderDefault"           Color="{StaticResource BorderDefaultColor}" />
+    <SolidColorBrush x:Key="BorderStrong"            Color="{StaticResource BorderStrongColor}" />
+    <SolidColorBrush x:Key="BorderFocus"             Color="{StaticResource BorderFocusColor}" />
+    <SolidColorBrush x:Key="ActionPrimaryRest"       Color="{StaticResource ActionPrimaryRestColor}" />
+    <SolidColorBrush x:Key="ActionPrimaryHover"      Color="{StaticResource ActionPrimaryHoverColor}" />
+    <SolidColorBrush x:Key="ActionPrimaryActive"     Color="{StaticResource ActionPrimaryActiveColor}" />
+    <SolidColorBrush x:Key="ActionPrimaryText"       Color="{StaticResource ActionPrimaryTextColor}" />
+    <SolidColorBrush x:Key="ActionSecondaryRest"     Color="{StaticResource ActionSecondaryRestColor}" />
+    <SolidColorBrush x:Key="ActionSecondaryHover"    Color="{StaticResource ActionSecondaryHoverColor}" />
+    <SolidColorBrush x:Key="ActionSecondaryActive"   Color="{StaticResource ActionSecondaryActiveColor}" />
+    <SolidColorBrush x:Key="ActionSecondaryText"     Color="{StaticResource ActionSecondaryTextColor}" />
+    <SolidColorBrush x:Key="ActionSecondaryBorder"   Color="{StaticResource ActionSecondaryBorderColor}" />
+    <SolidColorBrush x:Key="ActionDangerRest"        Color="{StaticResource ActionDangerRestColor}" />
+    <SolidColorBrush x:Key="ActionDangerHover"       Color="{StaticResource ActionDangerHoverColor}" />
+    <SolidColorBrush x:Key="ActionDangerActive"      Color="{StaticResource ActionDangerActiveColor}" />
+    <SolidColorBrush x:Key="ActionDangerText"        Color="{StaticResource ActionDangerTextColor}" />
+    <SolidColorBrush x:Key="ActionDisabledFill"      Color="{StaticResource ActionDisabledFillColor}" />
+    <SolidColorBrush x:Key="ActionDisabledText"      Color="{StaticResource ActionDisabledTextColor}" />
+    <SolidColorBrush x:Key="ActionDisabledBorder"    Color="{StaticResource ActionDisabledBorderColor}" />
+    <SolidColorBrush x:Key="ActionGhostHover"        Color="{StaticResource ActionGhostHoverColor}" />
+    <SolidColorBrush x:Key="ActionGhostActive"       Color="{StaticResource ActionGhostActiveColor}" />
+    <SolidColorBrush x:Key="ActionGhostText"         Color="{StaticResource ActionGhostTextColor}" />
+    <SolidColorBrush x:Key="StatusSuccessFg"         Color="{StaticResource StatusSuccessFgColor}" />
+    <SolidColorBrush x:Key="StatusSuccessIndicator"  Color="{StaticResource StatusSuccessIndicatorColor}" />
+    <SolidColorBrush x:Key="StatusSuccessSurface"    Color="{StaticResource StatusSuccessSurfaceColor}" />
+    <SolidColorBrush x:Key="StatusSuccessBorder"     Color="{StaticResource StatusSuccessBorderColor}" />
+    <SolidColorBrush x:Key="StatusWarningFg"         Color="{StaticResource StatusWarningFgColor}" />
+    <SolidColorBrush x:Key="StatusWarningIndicator"  Color="{StaticResource StatusWarningIndicatorColor}" />
+    <SolidColorBrush x:Key="StatusWarningSurface"    Color="{StaticResource StatusWarningSurfaceColor}" />
+    <SolidColorBrush x:Key="StatusWarningBorder"     Color="{StaticResource StatusWarningBorderColor}" />
+    <SolidColorBrush x:Key="StatusDangerFg"          Color="{StaticResource StatusDangerFgColor}" />
+    <SolidColorBrush x:Key="StatusDangerIndicator"   Color="{StaticResource StatusDangerIndicatorColor}" />
+    <SolidColorBrush x:Key="StatusDangerSurface"     Color="{StaticResource StatusDangerSurfaceColor}" />
+    <SolidColorBrush x:Key="StatusDangerBorder"      Color="{StaticResource StatusDangerBorderColor}" />
+    <SolidColorBrush x:Key="StatusInfoFg"            Color="{StaticResource StatusInfoFgColor}" />
+    <SolidColorBrush x:Key="StatusInfoIndicator"     Color="{StaticResource StatusInfoIndicatorColor}" />
+    <SolidColorBrush x:Key="StatusInfoSurface"       Color="{StaticResource StatusInfoSurfaceColor}" />
+    <SolidColorBrush x:Key="StatusInfoBorder"        Color="{StaticResource StatusInfoBorderColor}" />
+    <SolidColorBrush x:Key="InvariantTextPrimary"    Color="{StaticResource InvariantTextPrimaryColor}" />
+    <SolidColorBrush x:Key="InvariantTextSecondary"  Color="{StaticResource InvariantTextSecondaryColor}" />
+    <SolidColorBrush x:Key="InvariantVideoBackdrop"  Color="{StaticResource InvariantVideoBackdropColor}" />
+    <SolidColorBrush x:Key="InvariantOverlayBar"     Color="{StaticResource InvariantOverlayBarColor}" />
+    <SolidColorBrush x:Key="InvariantOverlayScrim"   Color="{StaticResource InvariantOverlayScrimColor}" />
+    <SolidColorBrush x:Key="InvariantDropHighlight"  Color="{StaticResource InvariantDropHighlightColor}" />
+    <SolidColorBrush x:Key="InvariantDropBorder"     Color="{StaticResource InvariantDropBorderColor}" />
+    <SolidColorBrush x:Key="InvariantOverlayBorder"  Color="{StaticResource InvariantOverlayBorderColor}" />
+    <SolidColorBrush x:Key="InvariantOverlayHover"   Color="{StaticResource InvariantOverlayHoverColor}" />
+    <SolidColorBrush x:Key="InvariantOverlayActive"  Color="{StaticResource InvariantOverlayActiveColor}" />
+    <SolidColorBrush x:Key="InvariantFocusRing"      Color="{StaticResource InvariantFocusRingColor}" />
+    <SolidColorBrush x:Key="InvariantRecordPulse"    Color="{StaticResource InvariantRecordPulseColor}" />
+
+    <!-- =============================================================== -->
+    <!-- L E G A C Y : the original key set, at its exact pre-migration value.
+         Purely additive, so nothing on screen changes until a usage is
+         repointed at a role above. Delete an entry when its last usage has
+         migrated. -->
+    <!-- =============================================================== -->
+    <Color x:Key="Bg0Color">#050508</Color>   <!-- pitch black canvas -->
+    <Color x:Key="Bg1Color">#0B0C12</Color>   <!-- sidebar / panels -->
+    <Color x:Key="Bg2Color">#12141E</Color>   <!-- cards / tiles -->
+    <Color x:Key="Bg3Color">#1A1D2B</Color>   <!-- hover -->
+    <Color x:Key="BorderColor">#22273A</Color>
+    <Color x:Key="FgColor">#F8FAFC</Color>
+    <Color x:Key="Fg2Color">#94A3B8</Color>
+    <Color x:Key="MutedColor">#64748B</Color>
+    <Color x:Key="AccentColor">#00F0FF</Color>
+    <Color x:Key="AccentHoverColor">#38BDF8</Color>
+    <Color x:Key="AccentPressedColor">#0284C7</Color>
+    <Color x:Key="SuccessColor">#00FF9D</Color>
+    <Color x:Key="WarnColor">#FBBF24</Color>
+    <Color x:Key="DangerColor">#FF3366</Color>
+
+    <SolidColorBrush x:Key="Bg0"                     Color="{StaticResource Bg0Color}" />
+    <SolidColorBrush x:Key="Bg1"                     Color="{StaticResource Bg1Color}" />
+    <SolidColorBrush x:Key="Bg2"                     Color="{StaticResource Bg2Color}" />
+    <SolidColorBrush x:Key="Bg3"                     Color="{StaticResource Bg3Color}" />
+    <SolidColorBrush x:Key="BorderBrush2"            Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="Fg"                      Color="{StaticResource FgColor}" />
+    <SolidColorBrush x:Key="Fg2"                     Color="{StaticResource Fg2Color}" />
+    <SolidColorBrush x:Key="Muted"                   Color="{StaticResource MutedColor}" />
+    <SolidColorBrush x:Key="Accent"                  Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentHover"             Color="{StaticResource AccentHoverColor}" />
+    <SolidColorBrush x:Key="AccentPressed"           Color="{StaticResource AccentPressedColor}" />
+    <SolidColorBrush x:Key="Success"                 Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="Warn"                    Color="{StaticResource WarnColor}" />
+    <SolidColorBrush x:Key="Danger"                  Color="{StaticResource DangerColor}" />
+    <SolidColorBrush x:Key="AppBackground"           Color="{StaticResource Bg0Color}" />
+    <SolidColorBrush x:Key="SidebarBackground"       Color="{StaticResource Bg1Color}" />
+    <SolidColorBrush x:Key="AccentBrush"             Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="ForegroundBrush"         Color="{StaticResource FgColor}" />
+    <SolidColorBrush x:Key="MutedBrush"              Color="{StaticResource MutedColor}" />
+
+    <SolidColorBrush x:Key="VideoBackdrop"           Color="#000000" />
+    <SolidColorBrush x:Key="OverlayBar"              Color="#E60B0C12" />
+    <SolidColorBrush x:Key="OverlayScrim"            Color="#CC050508" />
+    <SolidColorBrush x:Key="DropHighlight"           Color="#9900F0FF" />
+    <SolidColorBrush x:Key="EnvBadgeFill"            Color="#33F5A623" />
+    <SolidColorBrush x:Key="EnvBadgeStroke"          Color="#F5A623" />
+
+</ResourceDictionary>

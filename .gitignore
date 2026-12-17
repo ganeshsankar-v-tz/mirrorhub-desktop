@@ -1,0 +1,62 @@
+# Build output
+bin/
+obj/
+publish/
+out/
+dist/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.sln.docstates
+
+# NuGet
+*.nupkg
+.nuget/
+packages/
+
+# Rider
+.idea/
+
+# ReSharper
+_ReSharper*/
+*.[Rr]e[Ss]harper
+
+# Test / coverage
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Logs
+*.log
+
+node_modules/
+.env.local
+.env.*.local
+**/serviceAccount*.json
+**/*firebase-adminsdk*.json
+**/*-sa.json
+
+# Scrcpy binaries (fetched via setup-scrcpy.ps1 on Windows, setup-scrcpy.sh
+# elsewhere). The per-RID folders hold an 11 MB adb each, so the pattern is
+# the whole directory rather than a list of names — a new file type arriving
+# in a future scrcpy release must not turn into a committed binary.
+MirrorHub.App/Resources/scrcpy/*.exe
+MirrorHub.App/Resources/scrcpy/*.dll
+MirrorHub.App/Resources/scrcpy/scrcpy-server
+MirrorHub.App/Resources/scrcpy/scrcpy-server.jar
+MirrorHub.App/Resources/scrcpy/win-*/
+MirrorHub.App/Resources/scrcpy/linux-*/
+MirrorHub.App/Resources/scrcpy/osx-*/
+/AI/
+.env*

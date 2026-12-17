@@ -1,0 +1,59 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MirrorHub.UI.Avalonia.ViewModels"
+        x:Class="MirrorHub.UI.Avalonia.Views.DeviceOverrideDialog"
+        x:DataType="vm:DeviceOverrideViewModel"
+        Title="Device settings"
+        Width="480" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{DynamicResource SurfacePanel}">
+
+    <StackPanel Margin="20" Spacing="14">
+        <StackPanel Spacing="2">
+            <TextBlock Text="{Binding DeviceModel}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+            <TextBlock Text="{Binding Serial}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+        </StackPanel>
+
+        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" Padding="14">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Name" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                <TextBox Text="{Binding Alias}" PlaceholderText="Leave empty to use the model name" />
+            </StackPanel>
+        </Border>
+
+        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" Padding="14">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Video, for this device only" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+
+                <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Max resolution"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="0" Grid.Column="1" Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Resolutions}" SelectedItem="{Binding MaxSize}" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Bitrate"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding BitRates}" SelectedItem="{Binding BitRate}" />
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Codec"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Codecs}" SelectedItem="{Binding Codec}" />
+                </Grid>
+
+                <TextBlock Text="&quot;Use global&quot; follows the value in Settings. Changes apply the next time this device starts mirroring."
+                           Foreground="{DynamicResource TextTertiary}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="Saved." Foreground="{DynamicResource StatusSuccessFg}" IsVisible="{Binding Saved}" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Use global for all" Command="{Binding ResetCommand}" />
+            <Button Content="Close" Click="OnClose" IsCancel="True" />
+            <Button Classes="primary" Content="Save" Command="{Binding SaveCommand}" IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

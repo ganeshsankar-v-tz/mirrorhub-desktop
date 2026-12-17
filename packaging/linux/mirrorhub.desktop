@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=MirrorHub
+GenericName=Android Device Mirror
+Comment=Mirror and control several Android devices side by side
+Exec=mirrorhub %F
+Icon=mirrorhub
+Terminal=false
+# One main category only. Listing both Development and Utility makes the
+# application appear twice in some menus, which desktop-file-validate warns
+# about. Development is the truer of the two: this is a tool for driving a
+# bench of test devices.
+Categories=Development;
+Keywords=android;adb;scrcpy;mirror;screen;device;
+StartupWMClass=MirrorHub
+
+# Dropping an APK on the launcher installs it on the selected device, which is
+# the same gesture as dropping it on the window.
+MimeType=application/vnd.android.package-archive;

@@ -1,0 +1,396 @@
+<UserControl x:Class="MirrorHub.App.Controls.MirrorTile"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:MirrorHub.App.Controls"
+             MinWidth="240" MinHeight="420"
+             AllowDrop="True"
+             MouseEnter="OnTileMouseEnter"
+             MouseLeave="OnTileMouseLeave"
+             IsKeyboardFocusWithinChanged="OnPillFocusChanged"
+             DragEnter="OnDragEnter"
+             DragOver="OnDragOver"
+             DragLeave="OnDragLeave"
+             Drop="OnDrop">
+    <!--
+        The same recording controls the pill carries, on the menu key.
+
+        The pill is an overlay in its own window (see OverlayPopup), which is
+        what makes it visible over the mirror at all - but a separate window is
+        not somewhere Tab reaches on its own, so the code-behind walks focus
+        into it by hand. This menu is the route that needs none of that:
+        Shift+F10 from anywhere in the tile, or a right-click on its header.
+    -->
+    <UserControl.ContextMenu>
+        <ContextMenu>
+            <MenuItem x:Name="RecordMenu"
+                      Header="Start recording"
+                      Click="OnRecordToggle" />
+            <MenuItem x:Name="PauseMenu"
+                      Header="Pause recording"
+                      IsEnabled="False"
+                      Click="OnPauseResume" />
+            <MenuItem Header="Take a screenshot"
+                      Click="OnScreenshot" />
+            <Separator />
+            <MenuItem x:Name="RenameLastRecordingMenu"
+                      Header="Rename last recording..."
+                      IsEnabled="False"
+                      Click="OnRenameLastRecording" />
+            <MenuItem Header="Open recordings gallery..."
+                      Click="OnOpenRecordingsGallery" />
+            <MenuItem Header="Open recordings folder"
+                      Click="OnOpenRecordingsFolder" />
+        </ContextMenu>
+    </UserControl.ContextMenu>
+    <Border Margin="6" Background="{DynamicResource SurfaceRaised}"
+            BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+            CornerRadius="10">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="16" ShadowDepth="0"
+                              Opacity="0.35" Color="Black" />
+        </Border.Effect>
+        <DockPanel>
+            <!-- Tile header (also the drag handle for reordering) -->
+            <!--
+                28px, one line. The header was 44px of two-line identity on a
+                tile whose whole purpose is the video underneath it; across a
+                six-tile grid that is a device's worth of screen spent on
+                repeating what the row in the sidebar already says.
+
+                The serial moved into the tooltip and the accessible name. It
+                is an opaque string nobody reads twice, and it is still one
+                hover away.
+            -->
+            <Border DockPanel.Dock="Top"
+                    Height="28"
+                    Background="{DynamicResource SurfacePanel}"
+                    BorderBrush="{DynamicResource BorderDefault}" BorderThickness="0,0,0,1"
+                    CornerRadius="10,10,0,0"
+                    Padding="8,0"
+                    Cursor="SizeAll"
+                    MouseLeftButtonDown="OnHeaderMouseDown"
+                    MouseMove="OnHeaderMouseMove"
+                    ToolTip="Drag to reorder">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Ellipse x:Name="StatusDot" Width="7" Height="7"
+                             Fill="{DynamicResource StatusSuccessIndicator}"
+                             VerticalAlignment="Center" Margin="0,0,8,0" />
+
+                    <TextBlock x:Name="TitleText" Grid.Column="1" Text="Device"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}"
+                               TextTrimming="CharacterEllipsis" />
+
+                    <!-- Kept for the serial, which is now announced and
+                         tooltipped rather than drawn. -->
+                    <TextBlock x:Name="SubtitleText" Visibility="Collapsed" />
+
+                    <!-- Every control here is icon-only, so each needs an
+                         AutomationProperties.Name: a screen reader has no text
+                         to fall back on and would otherwise announce nothing. -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button x:Name="FullscreenBtn"
+                                Content="{StaticResource IconFullscreen}"
+                                Style="{StaticResource IconButton}"
+                                Click="OnFullscreenClick"
+                                AutomationProperties.Name="Expand this device"
+                                ToolTip="Expand (double-click video)" />
+                        <Button x:Name="CloseBtn"
+                                Content="{StaticResource IconClose}"
+                                Style="{StaticResource IconButton}"
+                                Click="OnCloseClick"
+                                PreviewKeyDown="OnHeaderPreviewKeyDown"
+                                AutomationProperties.Name="Stop mirroring this device"
+                                ToolTip="Stop mirror" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Body -->
+            <Border x:Name="VideoBody"
+                    Background="{DynamicResource InvariantVideoBackdrop}"
+                    MouseLeftButtonDown="OnBodyMouseDown">
+                <Grid>
+                    <StackPanel x:Name="PlaceholderPanel"
+                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock x:Name="StateGlyph"
+                                   Text="{StaticResource IconSync}" FontFamily="{StaticResource IconFont}" FontSize="24"
+                                   Foreground="{DynamicResource TextTertiary}"
+                                   HorizontalAlignment="Center"
+                                   RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform x:Name="SpinTransform" CenterX="0" CenterY="0" />
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                        <TextBlock x:Name="Placeholder"
+                                   Text="Starting mirror…"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   Margin="0,10,0,0"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="320" />
+
+                        <!-- scrcpy's own progress chatter. Muted and secondary:
+                             it used to be the headline, styled as a warning, so
+                             a perfectly healthy start read as a string of
+                             errors scrolling past. -->
+                        <TextBlock x:Name="PlaceholderDetail"
+                                   Visibility="Collapsed"
+                                   Foreground="{DynamicResource TextTertiary}"
+                                   FontFamily="Consolas" FontSize="{DynamicResource FontSizeXs}"
+                                   Margin="0,8,0,0"
+                                   TextAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxWidth="320" />
+
+                        <!--
+                            A state has a way out of it.
+
+                            The tile used to describe its own failures and then
+                            leave the user to work out that the fix was to
+                            close the tile and start again - the window-timeout
+                            message said so in words. A recovery action is not
+                            decoration on an error; it is the difference
+                            between a report and a dead end.
+                        -->
+                        <StackPanel x:Name="StateActions"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,18,0,0"
+                                    Visibility="Collapsed">
+                            <Button x:Name="RetryBtn"
+                                    Style="{StaticResource AccentButton}"
+                                    Content="Retry"
+                                    Margin="0,0,8,0"
+                                    AutomationProperties.Name="Retry this mirror"
+                                    Click="OnRetryClick" />
+                            <Button x:Name="DismissBtn"
+                                    Content="Close"
+                                    AutomationProperties.Name="Close this tile"
+                                    Click="OnCloseClick" />
+                        </StackPanel>
+                    </StackPanel>
+                    <ctrl:MirrorHost x:Name="Host" />
+
+
+                    <!--
+                        The control pill.
+
+                        The tile carried seventeen permanent buttons in two
+                        rows beneath the video. They were there whether or not
+                        anyone wanted them, and across a six-tile grid they
+                        cost about a fifth of every tile, taken from the one
+                        thing a tile exists to show.
+
+                        They float over the video now and appear on hover or
+                        on keyboard focus. IsKeyboardFocusWithin is not a
+                        nicety: without it these controls would be mouse-only,
+                        which is a worse defect than the one being fixed.
+
+                        Two groups, with a defined collapse order. The device
+                        keys fold into the overflow menu first, because each
+                        one has a hardware equivalent within reach. Record,
+                        pause and the timer never collapse and never hide -
+                        see ShowControls in the code-behind.
+
+                        It lives in an OverlayPopup rather than in this Grid.
+                        As a plain child it was drawn underneath the embedded
+                        scrcpy window - not dimmed, not partly covered:
+                        invisible and unclickable from the moment the mirror
+                        appeared. See OverlayPopup for why a separate window is
+                        the only way over an HwndHost.
+                    -->
+                    <ctrl:OverlayPopup x:Name="PillPopup"
+                                       Anchor="BottomCenter"
+                                       AnchorMargin="-8">
+                        <!-- Padding rather than a margin: a popup window is sized
+                             to its child's own extent, and a margin around that
+                             child falls outside it. The 18px gives the pill's
+                             shadow somewhere to land; AnchorMargin takes it back
+                             off so the pill still sits 10px above the bottom of
+                             the video. No background, so the slack around the
+                             pill passes clicks through to the mirror. -->
+                        <Border Padding="18">
+                            <Border x:Name="ControlPill"
+                                    Padding="4"
+                                    CornerRadius="16"
+                                    Background="{DynamicResource InvariantOverlayBar}"
+                                    BorderBrush="{DynamicResource InvariantOverlayBorder}"
+                                    BorderThickness="1"
+                                    MouseEnter="OnPillMouseEnter"
+                                    MouseLeave="OnPillMouseLeave"
+                                    IsKeyboardFocusWithinChanged="OnPillFocusChanged"
+                                    PreviewKeyDown="OnPillPreviewKeyDown">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="12" ShadowDepth="2"
+                                                      Opacity="0.45" Color="Black" />
+                                </Border.Effect>
+                                <StackPanel Orientation="Horizontal">
+                                    <!-- Group 1: this recording session. Never collapses. -->
+                                    <Button x:Name="RecordBtn"
+                                            Content="{StaticResource IconRecord}"
+                                            Style="{StaticResource OverlayIconButton}"
+                                            Foreground="{DynamicResource StatusDangerFg}"
+                                            AutomationProperties.Name="Record this device"
+                                            ToolTip="Start recording (saves MP4 to Videos\MirrorHub)"
+                                            Click="OnRecordToggle" />
+                                    <Button x:Name="PauseBtn"
+                                            Content="{StaticResource IconPause}"
+                                            Style="{StaticResource OverlayIconButton}"
+                                            AutomationProperties.Name="Pause recording"
+                                            ToolTip="Pause recording (splits into segments)"
+                                            Visibility="Collapsed"
+                                            Click="OnPauseResume" />
+                                    <TextBlock x:Name="TimerText"
+                                               Text="00:00"
+                                               Foreground="{DynamicResource StatusDangerFg}"
+                                               FontFamily="Consolas" FontWeight="SemiBold"
+                                               FontSize="{DynamicResource FontSizeXs}"
+                                               VerticalAlignment="Center"
+                                               Margin="4,0,6,0"
+                                               Visibility="Collapsed" />
+                                    <Border Style="{StaticResource OverlaySeparator}"
+                                            x:Name="RecordSeparator"
+                                            Visibility="Collapsed" />
+
+                                    <Button x:Name="ScreenshotBtn"
+                                            Content="{StaticResource IconCamera}"
+                                            Style="{StaticResource OverlayIconButton}"
+                                            AutomationProperties.Name="Take a screenshot"
+                                            ToolTip="Screenshot (saves to Pictures\MirrorHub)"
+                                            Click="OnScreenshot" />
+                                    <Button x:Name="ViewOnlyBtn"
+                                            Content="{DynamicResource IconLock}"
+                                            Style="{StaticResource OverlayIconButton}"
+                                            AutomationProperties.Name="Lock input to this device"
+                                            ToolTip="View only - ignore clicks and keys (restarts the mirror)"
+                                            Click="OnViewOnlyToggle" />
+                                    <Button x:Name="AudioBtn"
+                                            Content="{StaticResource IconSpeaker}"
+                                            Style="{StaticResource OverlayIconButton}"
+                                            AutomationProperties.Name="Mute this device"
+                                            ToolTip="Mute this device (restarts the mirror)"
+                                            Click="OnAudioToggle" />
+                                    <Button x:Name="ResolutionBtn"
+                                            Content="{StaticResource IconResize}"
+                                            Style="{StaticResource OverlayIconButton}"
+                                            AutomationProperties.Name="Adjust resolution"
+                                            ToolTip="Adjust resolution (restarts mirror)"
+                                            Click="OnResolutionClick">
+                                        <Button.ContextMenu>
+                                            <ContextMenu x:Name="ResolutionMenu" Placement="Bottom">
+                                                <MenuItem Header="Device native" Tag=""     Click="OnResolutionPick" />
+                                                <Separator />
+                                                <MenuItem Header="480 px"        Tag="480"  Click="OnResolutionPick" />
+                                                <MenuItem Header="720 px"        Tag="720"  Click="OnResolutionPick" />
+                                                <MenuItem Header="1024 px"       Tag="1024" Click="OnResolutionPick" />
+                                                <MenuItem Header="1280 px"       Tag="1280" Click="OnResolutionPick" />
+                                                <MenuItem Header="1600 px"       Tag="1600" Click="OnResolutionPick" />
+                                                <MenuItem Header="1920 px"       Tag="1920" Click="OnResolutionPick" />
+                                                <MenuItem Header="2560 px"       Tag="2560" Click="OnResolutionPick" />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+
+                                    <!-- Group 2: the device itself. Collapses first. -->
+                                    <Border x:Name="NavSeparator" Style="{StaticResource OverlaySeparator}" />
+                                    <StackPanel x:Name="NavRow" Orientation="Horizontal">
+                                        <Button x:Name="HomeBtn"
+                                                Content="{StaticResource IconHome}" Style="{StaticResource OverlayIconButton}"
+                                                AutomationProperties.Name="Home"
+                                                ToolTip="Home (KEYCODE_HOME)"
+                                                Click="OnHome" />
+                                        <Button x:Name="BackBtn"
+                                                Content="{StaticResource IconBack}" Style="{StaticResource OverlayIconButton}"
+                                                AutomationProperties.Name="Back"
+                                                ToolTip="Back (KEYCODE_BACK)"
+                                                Click="OnBack" />
+                                        <Button x:Name="RecentsBtn"
+                                                Content="{StaticResource IconRecents}" Style="{StaticResource OverlayIconButton}"
+                                                AutomationProperties.Name="Recent apps"
+                                                ToolTip="Recents (KEYCODE_APP_SWITCH)"
+                                                Click="OnRecents" />
+                                        <Button x:Name="VolDownBtn"
+                                                Content="{StaticResource IconVolumeDown}" Style="{StaticResource OverlayIconButton}"
+                                                AutomationProperties.Name="Volume down"
+                                                ToolTip="Volume down"
+                                                Click="OnVolDown" />
+                                        <Button x:Name="VolUpBtn"
+                                                Content="{StaticResource IconVolumeUp}" Style="{StaticResource OverlayIconButton}"
+                                                AutomationProperties.Name="Volume up"
+                                                ToolTip="Volume up"
+                                                Click="OnVolUp" />
+                                        <Button x:Name="PowerBtn"
+                                                Content="{StaticResource IconPower}" Style="{StaticResource OverlayIconButton}"
+                                                AutomationProperties.Name="Power or lock the device"
+                                                ToolTip="Power / Lock (KEYCODE_POWER)"
+                                                Click="OnPower" />
+                                    </StackPanel>
+
+                                    <Button x:Name="OverflowBtn"
+                                            Content="{StaticResource IconMore}"
+                                            Style="{StaticResource OverlayIconButton}"
+                                            Visibility="Collapsed"
+                                            AutomationProperties.Name="More device controls"
+                                            ToolTip="Device controls"
+                                            Click="OnOverflowClick">
+                                        <Button.ContextMenu>
+                                            <ContextMenu x:Name="OverflowMenu" Placement="Top">
+                                                <MenuItem Header="Home"        Click="OnHome" />
+                                                <MenuItem Header="Back"        Click="OnBack" />
+                                                <MenuItem Header="Recent apps" Click="OnRecents" />
+                                                <Separator />
+                                                <MenuItem Header="Volume up"   Click="OnVolUp" />
+                                                <MenuItem Header="Volume down" Click="OnVolDown" />
+                                                <Separator />
+                                                <MenuItem Header="Power / Lock" Click="OnPower" />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </Border>
+                    </ctrl:OverlayPopup>
+
+                    <!-- Drop overlay -->
+                    <Border x:Name="DropOverlay" Visibility="Collapsed"
+                            Background="{DynamicResource InvariantDropHighlight}"
+                            IsHitTestVisible="False">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="{StaticResource IconDownload}" FontFamily="{StaticResource IconFont}" FontSize="40"
+                                       HorizontalAlignment="Center"
+                                       Foreground="White" />
+                            <TextBlock x:Name="DropText"
+                                       Text="Drop APK to install"
+                                       Foreground="White" FontSize="15" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Install progress -->
+                    <Border x:Name="InstallOverlay" Visibility="Collapsed"
+                            Background="{DynamicResource InvariantOverlayScrim}"
+                            IsHitTestVisible="False">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ProgressBar IsIndeterminate="True"
+                                         Width="200" Height="4"
+                                         Foreground="{DynamicResource InvariantFocusRing}"
+                                         Background="{DynamicResource InvariantOverlayScrim}"
+                                         BorderThickness="0" />
+                            <TextBlock x:Name="InstallText"
+                                       Text="Installing…"
+                                       Foreground="White" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" Margin="0,12,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </DockPanel>
+    </Border>
+</UserControl>

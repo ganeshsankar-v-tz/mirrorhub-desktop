@@ -1,0 +1,174 @@
+<Window x:Class="MirrorHub.App.Views.PairWifiDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:MirrorHub.App.Controls"
+        Title="Pair a device over Wi-Fi"
+        Height="560" Width="700"
+        MinHeight="480" MinWidth="620"
+        Background="{DynamicResource SurfaceCanvas}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="ToolWindow"
+        Icon="pack://application:,,,/MirrorHub;component/Resources/mirrorhub.ico">
+    <!--
+        Four steps, one at a time.
+
+        This was one page holding three text boxes, two QR modes and two
+        paragraphs of instructions, for a task that is strictly sequential. It
+        also put two mutually exclusive routes side by side: "Generate", which
+        invents a six-digit code, sat next to the manual code box, and in the
+        manual route the phone chooses the code — so pressing it guaranteed
+        failure. Its own tooltip said "use with native QR only".
+    -->
+    <DockPanel Margin="24">
+
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock x:Name="PositionText"
+                       Text="Step 1 of 4"
+                       Style="{StaticResource Small}" />
+            <TextBlock x:Name="TitleText"
+                       Text="Turn on wireless debugging"
+                       Style="{StaticResource H1}" FontSize="19"
+                       Margin="0,2,0,16" />
+        </StackPanel>
+
+        <!-- Footer -->
+        <Grid DockPanel.Dock="Bottom" Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock x:Name="ResultText"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center"
+                       Visibility="Collapsed"
+                       Margin="0,0,16,0" />
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="BackBtn" Content="Back" Padding="16,7" Margin="0,0,8,0"
+                        Visibility="Collapsed"
+                        Click="OnBack" />
+                <Button x:Name="CloseBtn" Content="Cancel" Padding="16,7" Margin="0,0,8,0"
+                        Click="OnClose" />
+                <Button x:Name="NextBtn"
+                        AutomationProperties.Name="Next"
+                        Style="{StaticResource AccentButton}"
+                        Padding="20,7" IsDefault="True"
+                        Click="OnNext">
+                    <TextBlock x:Name="NextLabel" Text="Next" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===== Step 1: prepare ===== -->
+        <Grid>
+            <StackPanel x:Name="StepPrepare">
+                <TextBlock TextWrapping="Wrap" Margin="0,0,0,14">
+                    On the phone, open
+                    <Run FontWeight="SemiBold">Settings → Developer options → Wireless debugging</Run>
+                    and turn it on. Leave that screen open — the next step needs it.
+                </TextBlock>
+                <TextBlock TextWrapping="Wrap" Style="{StaticResource Small}">
+                    Android 11 or newer. The phone and this computer must be on the
+                    same network.
+                </TextBlock>
+            </StackPanel>
+
+            <!-- ===== Step 2: choose a route ===== -->
+            <StackPanel x:Name="StepChoose" Visibility="Collapsed">
+                <TextBlock TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,0,0,14">
+                    Both end up in the same place. Scanning is quicker; typing works
+                    when the phone's camera is awkward to reach.
+                </TextBlock>
+
+                <Button x:Name="RouteQrBtn" HorizontalContentAlignment="Left"
+                        Padding="16,12" Margin="0,0,0,10"
+                        AutomationProperties.Name="Pair by scanning a QR code"
+                        Click="OnChooseQr">
+                    <StackPanel>
+                        <TextBlock Text="Scan a QR code" FontWeight="SemiBold" />
+                        <TextBlock Text="MirrorHub shows a code; the phone scans it. Nothing to type."
+                                   Style="{StaticResource Small}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="RouteCodeBtn" HorizontalContentAlignment="Left"
+                        Padding="16,12"
+                        AutomationProperties.Name="Pair by typing the code the phone shows"
+                        Click="OnChooseCode">
+                    <StackPanel>
+                        <TextBlock Text="Type the code the phone shows" FontWeight="SemiBold" />
+                        <TextBlock Text="Use the phone's &quot;Pair device with pairing code&quot; option."
+                                   Style="{StaticResource Small}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- ===== Step 3a: QR ===== -->
+            <Grid x:Name="StepQr" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,12">
+                        On the phone, tap
+                        <Run FontWeight="SemiBold">Pair device with QR code</Run>
+                        and point it at this.
+                    </TextBlock>
+                    <TextBlock x:Name="QrHint" TextWrapping="Wrap"
+                               Style="{StaticResource Small}" />
+                </StackPanel>
+
+                <Border Grid.Column="1" Background="White" Padding="10" CornerRadius="8">
+                    <Image x:Name="QrImage" Width="200" Height="200"
+                           AutomationProperties.Name="Pairing QR code" />
+                </Border>
+            </Grid>
+
+            <!-- ===== Step 3b: code ===== -->
+            <StackPanel x:Name="StepCode" Visibility="Collapsed">
+                <TextBlock TextWrapping="Wrap" Margin="0,0,0,14">
+                    On the phone, tap
+                    <Run FontWeight="SemiBold">Pair device with pairing code</Run>.
+                    It shows an address and six digits — both are below.
+                </TextBlock>
+
+                <TextBlock Text="Pairing address" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBox x:Name="PairHostBox" TextChanged="OnFieldChanged"
+                         ctrl:Hint.Text="The address under the six digits, e.g. 192.168.1.42:37541"
+                         AutomationProperties.Name="Pairing address" />
+
+                <TextBlock Text="Pairing code" FontWeight="SemiBold" Margin="0,14,0,6" />
+                <TextBox x:Name="CodeBox" MaxLength="6" TextChanged="OnFieldChanged"
+                         ctrl:Hint.Text="The six digits the phone is showing"
+                         AutomationProperties.Name="Pairing code" />
+
+                <TextBlock Text="Connect address (optional)" FontWeight="SemiBold" Margin="0,14,0,6" />
+                <TextBox x:Name="ConnectHostBox"
+                         ctrl:Hint.Text="Leave blank to pair only"
+                         AutomationProperties.Name="Connect address" />
+                <TextBlock TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,4,0,0">
+                    The IP address and port at the top of the Wireless debugging
+                    screen. Different from the pairing address, and only needed if you
+                    want to connect straight away.
+                </TextBlock>
+            </StackPanel>
+
+            <!-- ===== Step 4: done ===== -->
+            <StackPanel x:Name="StepDone" Visibility="Collapsed" VerticalAlignment="Center">
+                <TextBlock x:Name="DoneTitle"
+                           Text="Paired"
+                           Style="{StaticResource H2}"
+                           HorizontalAlignment="Center" />
+                <TextBlock x:Name="DoneDetail"
+                           TextWrapping="Wrap" TextAlignment="Center"
+                           Style="{StaticResource Small}"
+                           Margin="0,8,0,0" />
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</Window>

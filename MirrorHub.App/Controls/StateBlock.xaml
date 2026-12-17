@@ -1,0 +1,48 @@
+<UserControl x:Class="MirrorHub.App.Controls.StateBlock"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Empty, loading, or something went wrong.
+
+        Every one of these had been written by hand where it was needed, so
+        they disagreed about everything: some had an action and some left the
+        user to work out the next step, some explained what was absent and some
+        just said "0 recordings". Two lists had no state at all and simply drew
+        nothing.
+
+        The rule this control enforces by shape: a title saying what is absent
+        in the user's terms, a line saying why or what to do, and an action
+        unless there genuinely is not one.
+    -->
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                Margin="24" MaxWidth="360">
+
+        <TextBlock x:Name="Glyph"
+                   FontFamily="{StaticResource IconFont}"
+                   FontSize="26"
+                   HorizontalAlignment="Center"
+                   Foreground="{DynamicResource TextTertiary}">
+            <TextBlock.RenderTransform>
+                <RotateTransform x:Name="Spin" />
+            </TextBlock.RenderTransform>
+        </TextBlock>
+
+        <TextBlock x:Name="TitleText"
+                   Style="{StaticResource H2}"
+                   TextAlignment="Center" TextWrapping="Wrap"
+                   Margin="0,12,0,0" />
+
+        <TextBlock x:Name="BodyText"
+                   TextAlignment="Center" TextWrapping="Wrap"
+                   Margin="0,6,0,0"
+                   Foreground="{DynamicResource TextSecondary}" />
+
+        <Button x:Name="ActionButton"
+                Style="{StaticResource AccentButton}"
+                Padding="16,7"
+                Margin="0,16,0,0"
+                HorizontalAlignment="Center"
+                Visibility="Collapsed"
+                Click="OnAction" />
+    </StackPanel>
+</UserControl>

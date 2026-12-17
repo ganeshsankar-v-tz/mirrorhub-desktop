@@ -1,0 +1,90 @@
+<UserControl x:Class="MirrorHub.App.Controls.ThemeCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="188" Focusable="True">
+    <!--
+        One theme, shown rather than named.
+
+        "Nordic Slate (Developer Dark)" in a dropdown tells you nothing about
+        what you are about to do to your screen, so choosing meant applying all
+        four and comparing from memory. The thumbnail is a miniature of the
+        real layout — rail, fleet panel, stage, a tile, an accent button —
+        painted from that theme's own palette while the window is still wearing
+        the current one.
+    -->
+    <Border x:Name="Outer"
+            CornerRadius="10" Padding="3"
+            Background="Transparent"
+            BorderThickness="2"
+            BorderBrush="Transparent"
+            Cursor="Hand"
+            MouseLeftButtonDown="OnClick">
+        <StackPanel>
+            <!-- The thumbnail. Proportional to the real window, so the rail
+                 reads as a rail rather than as a stripe. -->
+            <Border CornerRadius="7" ClipToBounds="True"
+                    BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                <Grid x:Name="Thumb" Height="106">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="46" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border x:Name="MiniRail" />
+
+                    <Border x:Name="MiniPanel" Grid.Column="1">
+                        <StackPanel Margin="5,8,5,0">
+                            <Border x:Name="MiniRow1" Height="11" CornerRadius="3" Margin="0,0,0,4" />
+                            <Border x:Name="MiniRow2" Height="11" CornerRadius="3" Margin="0,0,0,4" />
+                            <Border x:Name="MiniRow3" Height="11" CornerRadius="3" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="MiniStage" Grid.Column="2">
+                        <Grid Margin="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <!-- A device tile. Always the invariant video
+                                 backdrop, because that is what it is in the
+                                 real window too. -->
+                            <Border x:Name="MiniTile" CornerRadius="4" />
+
+                            <Border x:Name="MiniButton" Grid.Row="1"
+                                    Height="12" Width="46"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,6,0,0"
+                                    CornerRadius="3" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <DockPanel Margin="4,8,4,2">
+                <!-- The tick is the non-colour cue for selection: a ring alone
+                     disappears in greyscale and under forced colours. -->
+                <TextBlock x:Name="Tick"
+                           DockPanel.Dock="Right"
+                           Text="{StaticResource IconCheck}"
+                           FontFamily="{StaticResource IconFont}"
+                           FontSize="13"
+                           Visibility="Collapsed"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextAccent}" />
+                <TextBlock x:Name="NameText"
+                           Text="Dark"
+                           FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+
+            <TextBlock x:Name="DescriptionText"
+                       Margin="4,0,4,4"
+                       TextWrapping="Wrap"
+                       FontSize="{DynamicResource FontSizeXs}"
+                       Foreground="{DynamicResource TextSecondary}" />
+        </StackPanel>
+    </Border>
+</UserControl>

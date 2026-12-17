@@ -1,0 +1,33 @@
+# Let the logged-in user talk to an Android device over USB.
+#
+# MirrorHub depends on android-sdk-platform-tools-common, which installs
+# Debian's own 51-android.rules and covers the vendor ids. That file grants
+# access through the "plugdev" group, so it only works for a user who is in
+# it — Ubuntu adds the first account automatically, Debian does not, and a
+# user who is not in the group sees a device that is listed and silently
+# refuses to work.
+#
+# This is the other half: uaccess hands the device to whoever is logged in at
+# the seat, the same mechanism that makes webcams and smartcard readers work
+# without anyone joining a group. TAG+= is additive, so nothing here takes
+# access away from the vendor rules.
+#
+# The match is on the ADB interface descriptor — class ff, subclass 42,
+# protocol 01 — rather than on a vendor id. Every Android device presents that
+# triple and no vendor list is involved, so this does not rot when someone
+# plugs in a phone from a manufacturer nobody has heard of. A hand-written
+# list of vendor ids works once and is wrong by the next handset.
+
+ACTION=="remove", GOTO="mirrorhub_end"
+SUBSYSTEM!="usb", GOTO="mirrorhub_end"
+ENV{DEVTYPE}!="usb_device", GOTO="mirrorhub_end"
+
+# Populate ID_USB_INTERFACES ourselves rather than relying on an earlier rule
+# having done it. Whether the builtin has already run for a plain usb_device
+# varies between systemd versions, and a rule that silently matches nothing is
+# the failure this whole file exists to prevent.
+IMPORT{builtin}="usb_id"
+
+ENV{ID_USB_INTERFACES}=="*:ff4201:*", TAG+="uaccess"
+
+LABEL="mirrorhub_end"

@@ -1,0 +1,59 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MirrorHub.UI.Avalonia.ViewModels"
+        xmlns:settings="using:MirrorHub.Core.Settings"
+        xmlns:conv="using:MirrorHub.UI.Avalonia.Converters"
+        x:Class="MirrorHub.UI.Avalonia.Views.PresetsDialog"
+        x:DataType="vm:PresetsViewModel"
+        Title="Workspaces"
+        Width="520" Height="480"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SurfacePanel}">
+
+    <Window.Resources>
+        <conv:DeviceCountConverter x:Key="DeviceCount" />
+    </Window.Resources>
+
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,12">
+            <TextBlock Text="Workspaces" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+            <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" FontSize="12"
+                       Text="A workspace remembers which devices were mirrored. Opening one stops anything it does not name." />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,12,0,0">
+            <TextBlock Text="{Binding PlanSummary}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" FontSize="12"
+                       IsVisible="{Binding PlanSummary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+            <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" FontSize="12"
+                       IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox Grid.Column="0" Text="{Binding NewName}"
+                         PlaceholderText="Name for the current workspace" />
+                <Button Grid.Column="1" Content="Save current" Command="{Binding SaveCommand}" />
+            </Grid>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Content="Delete" Command="{Binding DeleteCommand}" />
+                <Button Content="Close" Click="OnClose" IsCancel="True" />
+                <Button Content="Open workspace" Command="{Binding ApplyCommand}" IsDefault="True" />
+            </StackPanel>
+        </StackPanel>
+
+        <Border Background="{DynamicResource SurfaceRaised}" CornerRadius="8" Padding="10">
+            <ListBox ItemsSource="{Binding Presets}" SelectedItem="{Binding Selected}"
+                     Background="Transparent">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="settings:WorkspacePreset">
+                        <StackPanel Spacing="2" Margin="2">
+                            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Foreground="{DynamicResource TextTertiary}" FontSize="11"
+                                       Text="{Binding DeviceSerials.Count, Converter={StaticResource DeviceCount}}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </DockPanel>
+</Window>
