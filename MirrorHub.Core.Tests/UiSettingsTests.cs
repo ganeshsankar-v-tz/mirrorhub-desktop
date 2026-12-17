@@ -6,6 +6,22 @@ namespace MirrorHub.Core.Tests;
 
 public class UiSettingsTests
 {
+    [Fact]
+    public void FirstRunCreatesTheSettingsFolderAndRemembersTheme()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var store = new SettingsStore(Path.Combine(root.FullName, "MirrorHubDesktop", "settings.json"));
+            var settings = store.Load();
+            Assert.Equal(AppTheme.Light, settings.Ui.Theme);
+            settings.Ui.Theme = AppTheme.Dark;
+            store.Save(settings);
+            Assert.Equal(AppTheme.Dark, store.Load().Ui.Theme);
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
     [Theory]
     [InlineData(1.0, 1.0)]
     [InlineData(1.15, 1.15)]

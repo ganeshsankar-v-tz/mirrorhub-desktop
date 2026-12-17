@@ -34,6 +34,7 @@ public sealed partial class MirrorTileViewModel : ObservableObject, IBroadcastRe
     [ObservableProperty] private FramePipeline? _pipeline;
     [ObservableProperty] private ControlSocket? _controlSocket;
     [ObservableProperty] private string _status = "Idle";
+    [ObservableProperty] private bool _isSelected;
     [ObservableProperty] private bool _isConnecting;
     [ObservableProperty] private bool _isConnected;
     [ObservableProperty] private string? _error;

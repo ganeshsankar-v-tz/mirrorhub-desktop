@@ -66,6 +66,14 @@ public class GridLayoutTests
     }
 
     [Fact]
+    public void ThreePhonesFitInOneRowWithCompactNavigation()
+    {
+        Assert.Equal(3, GridLayout.ColumnsFor(3, 1360, 1124, 0));
+        Assert.Equal(2, GridLayout.ColumnsFor(3, 1100, 864, 0));
+        Assert.Equal(1, GridLayout.ColumnsFor(3, 1360, 1124, 1));
+    }
+
+    [Fact]
     public void AutomaticNarrowsWhenTilesWouldBecomeThumbnails()
     {
         // 700px holds two 320px tiles, not the three the count alone wants.

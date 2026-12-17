@@ -405,25 +405,20 @@ public class XamlSmokeTests
         tile.Arrange(new Rect(0, 0, 360, 520));
     }
 
-    /// <summary>
-    /// The tile's header is one line.
-    ///
-    /// The number is the point of the change, so it is pinned rather than left
-    /// to drift back: 28px of header and no footer toolbar is what returns
-    /// roughly a fifth of every tile to the video.
-    /// </summary>
     [Fact]
-    public void TheTileHeaderIsTwentyEightPixels() =>
-        WithResources("Palette.Dark.xaml", _ =>
-        {
-            var xaml = File.ReadAllText(
-                Path.Combine(TestPaths.AppDir(), "Controls", "MirrorTile.xaml"));
-
-            Assert.Contains("Height=\"28\"", xaml);
-
-            // The footer toolbar is gone, not merely hidden.
-            Assert.DoesNotContain("DockPanel.Dock=\"Bottom\"", xaml);
-        });
+    public void TileHasRoomForTheHeaderAndPermanentDeviceActions()
+    {
+        var doc = System.Xml.Linq.XDocument.Load(
+            Path.Combine(TestPaths.AppDir(), "Controls", "MirrorTile.xaml"));
+        var borders = doc.Descendants().Where(e => e.Name.LocalName == "Border");
+        var header = Assert.Single(borders, b => (string?)b.Attribute("DockPanel.Dock") == "Top");
+        Assert.Equal("44", (string?)header.Attribute("Height"));
+        var footer = Assert.Single(borders, b => (string?)b.Attribute("DockPanel.Dock") == "Bottom");
+        var actions = footer.Descendants().Where(e => e.Name.LocalName == "Button")
+            .Select(e => (string?)e.Attribute("Click")).ToArray();
+        Assert.Equal(new[] { "OnBack", "OnHome", "OnRecents", "OnAudioToggle",
+            "OnScreenshot", "OnRecordToggle", "OnPower" }, actions);
+    }
 
     /// <summary>
     /// Every entry in the theme resolves, not just the brushes.

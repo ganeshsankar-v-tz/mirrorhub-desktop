@@ -246,7 +246,9 @@ public class StageTests : IDisposable
         var second = Tile("b", "Galaxy");
         vm.Tiles.Add(first);
         vm.Tiles.Add(second);
-        vm.SelectedTile = second;
+        vm.SelectedDevice = second.Device;
+        Assert.True(second.IsSelected);
+        Assert.False(first.IsSelected);
         vm.ToggleFocusOnSelectionCommand.Execute(null);
         Assert.Same(second, vm.FocusedTile);
 

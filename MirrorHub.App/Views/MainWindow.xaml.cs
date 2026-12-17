@@ -3320,7 +3320,9 @@ public partial class MainWindow : Window
                 ? Math.Max(1, Math.Min(pref, Math.Max(1, _tiles.Count)))
                 : ComputeColumns(_tiles.Count, MirrorScroll.ActualWidth);
 
-            panel.Columns = Math.Min(wanted, Breakpoints.Columns(_layout, _tiles.Count));
+            var cap = Breakpoints.Columns(_layout, _tiles.Count);
+            if (MirrorScroll.ActualWidth >= 3 * MinTileWidth) cap = Math.Max(cap, 3);
+            panel.Columns = Math.Min(wanted, cap);
         }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
@@ -3329,12 +3331,13 @@ public partial class MainWindow : Window
     /// tile switches to its compact toolbar (see MirrorTile.NavRowMinWidth),
     /// which is a fallback rather than something auto-layout should aim for.
     /// </summary>
+    private const double MinTileWidth = 320;
+
     private static int ComputeColumns(int tileCount, double availableWidth)
     {
         if (tileCount <= 1) return 1;
 
-        const double MinTile = 320;
-        var byWidth = Math.Max(1, (int)Math.Floor(availableWidth / MinTile));
+        var byWidth = Math.Max(1, (int)Math.Floor(availableWidth / MinTileWidth));
         var byCount = tileCount switch
         {
             <= 2 => 2,

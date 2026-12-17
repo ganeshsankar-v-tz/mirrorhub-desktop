@@ -111,6 +111,9 @@ public static class GridLayout
             ? Math.Max(1, Math.Min(preference, tileCount))
             : Automatic(tileCount, contentWidth);
 
-        return Math.Max(1, Math.Min(wanted, CapFor(For(windowWidth), tileCount)));
+        // Compact navigation need not force a second row of full-size phones.
+        var cap = CapFor(For(windowWidth), tileCount);
+        if (contentWidth >= 3 * MinTileWidth) cap = Math.Max(cap, 3);
+        return Math.Max(1, Math.Min(wanted, cap));
     }
 }

@@ -55,6 +55,8 @@ public sealed class SettingsStore
     public void Save(MirrorHubSettings settings)
     {
         var text = JsonSerializer.Serialize(settings, _json);
+        if (Path.GetDirectoryName(FilePath) is { Length: > 0 } directory)
+            Directory.CreateDirectory(directory);
         File.WriteAllText(FilePath, text);
     }
 }

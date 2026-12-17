@@ -45,7 +45,7 @@ public class SettingsImpactTests
     public void AppearanceChangesDoNotAskToRestartAnything()
     {
         var after = Fresh();
-        after.Ui.Theme = AppTheme.Light;
+        after.Ui.Theme = AppTheme.Dark;
         after.Ui.TextScale = 1.25;
 
         var changes = SettingsImpact.Between(Fresh(), after);

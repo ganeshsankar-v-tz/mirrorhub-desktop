@@ -12,6 +12,20 @@
         Background="{DynamicResource SurfaceCanvas}"
         DragDrop.AllowDrop="True">
 
+    <Window.Styles>
+        <Style Selector="Border.device">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+        </Style>
+        <Style Selector="Border.device.selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderFocus}" />
+        </Style>
+        <Style Selector="ListBox.devices ListBoxItem">
+            <Setter Property="CornerRadius" Value="9" />
+        </Style>
+        <Style Selector="ListBox.devices ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSelected}" />
+        </Style>
+    </Window.Styles>
     <Window.Resources>
         <conv:ColumnChoiceConverter x:Key="ColumnChoiceConverter" />
         <conv:CombinedRecordLabelConverter x:Key="CombinedRecordLabel" />
@@ -27,38 +41,44 @@
           instances rather than each building their own.
         -->
         <DataTemplate x:Key="TileTemplate" x:DataType="vm:MirrorTileViewModel">
-            <Border Margin="6" Padding="10" CornerRadius="15" BorderThickness="1" BorderBrush="{DynamicResource BorderSubtle}" Background="{DynamicResource SurfaceRaised}">
+            <Border Classes="device" Classes.selected="{Binding IsSelected}" Margin="6" Padding="10" CornerRadius="15" BorderThickness="1" Background="{DynamicResource SurfaceRaised}">
                 <DockPanel>
                     <!--
                       The header is the drag handle, not the whole tile: the
                       video below it belongs to the device, and a drag starting
                       there would be a swipe on the phone.
                     -->
-                    <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,6"
-                                Background="Transparent"
-                                PointerPressed="OnTileHeaderPressed"
-                                ToolTip.Tip="Drag to rearrange">
-                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" />
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{Binding Device.ConnectionLabel}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
-                            <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
-                            <TextBlock Text="●" FontSize="11" Foreground="{DynamicResource StatusDangerIndicator}"
-                                       IsVisible="{Binding IsRecording}" />
-                            <TextBlock Text="{Binding RecordingElapsed}" FontSize="11" Foreground="{DynamicResource StatusDangerIndicator}"
-                                       IsVisible="{Binding IsRecording}" />
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Content="⛶" ToolTip.Tip="Give this device the stage (or double-click the video)"
+                                AutomationProperties.Name="Expand" Click="OnExpand" Classes="nav" />
+                        <Ellipse Width="7" Height="7" Fill="{DynamicResource StatusSuccessIndicator}"
+                                 IsVisible="{Binding IsConnected}" Margin="2,0,9,0" />
+                        <StackPanel Spacing="3"
+                                    Background="Transparent"
+                                    PointerPressed="OnTileHeaderPressed"
+                                    ToolTip.Tip="Drag to rearrange">
+                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding Device.ConnectionLabel}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                                <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                                <TextBlock Text="●" FontSize="11" Foreground="{DynamicResource StatusDangerIndicator}"
+                                           IsVisible="{Binding IsRecording}" />
+                                <TextBlock Text="{Binding RecordingElapsed}" FontSize="11" Foreground="{DynamicResource StatusDangerIndicator}"
+                                           IsVisible="{Binding IsRecording}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Error}" FontSize="11" Foreground="{DynamicResource StatusDangerFg}"
+                                       TextWrapping="Wrap"
+                                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Error}" FontSize="11" Foreground="{DynamicResource StatusDangerFg}"
-                                   TextWrapping="Wrap"
-                                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    </StackPanel>
 
+                    </DockPanel>
                     <!--
                       Device toolbar. These go over the control socket, not
                       `adb shell input keyevent`, so a press lands immediately
                       instead of after a process spawn and a shell.
                     -->
                     <WrapPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
-                                HorizontalAlignment="Center" ItemSpacing="4" LineSpacing="4" Margin="0,6,0,0"
+                                HorizontalAlignment="Center" ItemSpacing="2" LineSpacing="4" Margin="0,6,0,0"
                                 IsEnabled="{Binding IsConnected}">
                         <WrapPanel.Styles>
                             <Style Selector="Button">
@@ -88,8 +108,6 @@
                         <Button Content="⏸" ToolTip.Tip="Pause recording (splits the file)"
                                 AutomationProperties.Name="Pause recording" Click="OnPauseRecording"
                                 IsVisible="{Binding IsRecording}" />
-                        <Button Content="⛶" ToolTip.Tip="Give this device the stage (or double-click the video)"
-                                AutomationProperties.Name="Expand" Click="OnExpand" IsEnabled="True" />
                     </WrapPanel>
 
                     <controls:MirrorSurface
@@ -264,7 +282,7 @@
                                Margin="4,8,4,4"
                                IsVisible="{Binding !VisibleDevices.Count}" />
 
-                    <ListBox ItemsSource="{Binding VisibleDevices}"
+                    <ListBox Classes="devices" ItemsSource="{Binding VisibleDevices}"
                              SelectedItem="{Binding SelectedDevice}"
                              Background="Transparent">
                         <ListBox.ItemTemplate>
@@ -288,7 +306,7 @@
                 </DockPanel>
             </Border>
 
-            <Panel Grid.Column="1" Grid.Row="1" x:Name="StageHost">
+            <Panel Grid.Column="1" Grid.Row="1" x:Name="StageHost" SizeChanged="OnStageResized">
 
                 <!--
                   Grid view. A UniformGrid that fills, with no ScrollViewer:

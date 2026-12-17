@@ -240,6 +240,7 @@ public partial class MainWindow : Window
         if (sender is not Control { DataContext: MirrorTileViewModel tile }) return;
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 
+        if (DataContext is MainViewModel vm) vm.SelectedTile = tile;
         var data = new DataTransfer();
         data.Add(DataTransferItem.Create(TileDragFormat, tile.Serial));
 
@@ -426,6 +427,11 @@ public partial class MainWindow : Window
         }
 
         base.OnKeyDown(e);
+    }
+
+    private void OnStageResized(object? sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged) ReportSize();
     }
 
     private void ReportSize()

@@ -88,6 +88,19 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty] private MirrorTileViewModel? _selectedTile;
 
+    partial void OnSelectedDeviceChanged(AndroidDevice? value)
+    {
+        if (TileFor(value?.Serial) is not { } tile) return;
+        SelectedTile = tile;
+        if (IsFocusMode && FocusedTile != tile) ToggleFocus(tile);
+    }
+
+    partial void OnSelectedTileChanged(MirrorTileViewModel? oldValue, MirrorTileViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.IsSelected = false;
+        if (newValue is not null) newValue.IsSelected = true;
+    }
+
     /// <summary>
     /// The tile filling the window, or null for the normal layout.
     /// </summary>
@@ -354,6 +367,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (tile is null) return;
 
+        SelectedTile = tile;
         _stage.ToggleFocus(tile.Serial);
         StageChanged();
     }
